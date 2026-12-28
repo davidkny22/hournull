@@ -1,0 +1,96 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+"""Compare context names through the served tool."""
+
+from datetime import UTC, datetime
+
+from hournull.store import DuckDBBackend
+from hournull.store.contract import ContextRecord
+from tests.acceptance.agent import agent, call, config
+
+from .connections import run
+
+
+def test_context_names_ignore_case(tmp_path):
+    path = config(tmp_path)
+    DuckDBBackend(tmp_path / "hournull-data").replace_context(
+        "logs",
+        [
+            ContextRecord("service", name="DNS", owner="Owner One", team="Ops"),
+            ContextRecord("service", name="Web", depends_on=["dNs"]),
+            ContextRecord("asset", host="HostA", ip="2001:DB8::A", owner="OWNER ONE"),
+            ContextRecord(
+                "change", service="dNS", time=datetime(2000, 1, 1, tzinfo=UTC), summary="Deploy"
+            ),
+        ],
+    )
+
+    async def exercise():
+        async with agent(path, "scope") as client:
+            for key in ("dns", "DnS", "DNS"):
+                service = await call(client, "lookup_context", kind="service", key=key)
+                assert len(service["rows"]) == 1
+                row = service["rows"][0]
+                assert row["name"]["$untrusted"]["value"] == "DNS"
+                assert row["depended_on_by"] == {"$untrusted": {"value": '["Web"]'}}
+                change = await call(client, "lookup_context", kind="change", key=key)
+                assert [r["summary"]["$untrusted"]["value"] for r in change["rows"]] == ["Deploy"]
+            for key in ("hosta", "HOSTA", "2001:db8::a"):
+                asset = await call(client, "lookup_context", kind="asset", key=key)
+                assert [r["host"]["$untrusted"]["value"] for r in asset["rows"]] == ["HostA"]
+            for key, kinds in (
+                ("owner one", {"asset", "service"}),
+                ("OwNeR OnE", {"asset", "service"}),
+                ("OPS", {"service"}),
+                ("ops", {"service"}),
+            ):
+                owners = await call(client, "lookup_context", kind="owner", key=key)
+                assert {r["kind"]["$untrusted"]["value"] for r in owners["rows"]} == kinds
+
+    run(exercise())
+
+
+def test_context_pages(tmp_path):
+    cap = 1024
+    path = config(tmp_path, f"max_bytes={cap}\nmax_rows=2")
+    services = [
+        ContextRecord("service", name=name, owner="ops", hosts=hosts)
+        # Leave room for c alone but not for the next record on the same page.
+        for name, hosts in (("a", []), ("b", ["x" * cap]), ("c", ["x" * (cap // 3)]), ("d", []))
+    ]
+    DuckDBBackend(tmp_path / "hournull-data").replace_context("logs", services)
+
+    async def exercise():
+        async with agent(path, "scope") as client:
+
+            async def page(**args):
+                return await call(
+                    client, "lookup_context", cap=cap, kind="owner", key="ops", **args
+                )
+
+            first = await page()
+            assert first["truncated"] and first["next_offset"] == 1
+            assert first["rows"][0]["hosts"] == []
+            assert first["rows"][0]["name"]["$untrusted"]["value"] == "a"
+            assert await page(offset=1) == {
+                "rows": [],
+                "truncated": True,
+                "reason": "row exceeds byte budget",
+                "next_offset": 2,
+            }
+            for offset, name in ((2, "c"), (3, "d")):
+                body = await page(offset=offset)
+                (row,) = body["rows"]
+                assert row["name"]["$untrusted"]["value"] == name
+                assert body["next_offset"] == (3 if offset == 2 else None)
+                assert body["truncated"] == (offset == 2)
+            # A record offset may exceed the range of a database integer.
+            for end in (4, 2**31 - 1, 2**63 - 1, 2**128):
+                assert await page(offset=end) == {
+                    "rows": [],
+                    "truncated": False,
+                    "next_offset": None,
+                }
+
+    run(exercise())
