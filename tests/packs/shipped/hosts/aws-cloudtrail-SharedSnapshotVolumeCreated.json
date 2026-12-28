@@ -1,0 +1,122 @@
+{
+  "raw": {
+    "eventVersion": "1.08",
+    "userIdentity": {
+      "accountId": "123837392027",
+      "invokedBy": "ec2.amazonaws.com"
+    },
+    "eventTime": "2023-07-10T11:55:23Z",
+    "eventSource": "ec2.amazonaws.com",
+    "eventName": "SharedSnapshotVolumeCreated",
+    "awsRegion": "us-east-1",
+    "sourceIPAddress": "ec2.amazonaws.com",
+    "userAgent": "ec2.amazonaws.com",
+    "requestParameters": null,
+    "responseElements": null,
+    "eventID": "895dc875-cb08-45a5-b8c2-9158838741c0",
+    "readOnly": false,
+    "eventType": "AwsServiceEvent",
+    "managementEvent": true,
+    "recipientAccountId": "123837392027",
+    "sharedEventID": "b81f7fe5-36b5-49ea-bbc9-6a9007e733c0",
+    "serviceEventDetails": {
+      "snapshotId": "snap-0e83092ae538da583"
+    },
+    "eventCategory": "Management"
+  },
+  "sourcetype": null,
+  "export": null,
+  "expected": {
+    "time": 1688990123000,
+    "class_uid": 6003,
+    "category_uid": 6,
+    "activity_id": 99,
+    "type_uid": 600399,
+    "severity_id": 0,
+    "metadata": {
+      "uid": "895dc875-cb08-45a5-b8c2-9158838741c0",
+      "log_version": "1.08",
+      "version": "1.10.0",
+      "original_time": "2023-07-10T11:55:23Z",
+      "product": {
+        "name": "aws-cloudtrail"
+      },
+      "profiles": [
+        "cloud"
+      ]
+    },
+    "cloud": {
+      "provider": "AWS",
+      "region": "us-east-1",
+      "account": {
+        "uid": "123837392027"
+      }
+    },
+    "http_request": {
+      "user_agent": "ec2.amazonaws.com"
+    },
+    "src_endpoint": {
+      "ip": "ec2.amazonaws.com"
+    },
+    "api": {
+      "operation": "SharedSnapshotVolumeCreated",
+      "service": {
+        "name": "ec2.amazonaws.com"
+      }
+    },
+    "actor": {
+      "invoked_by": "ec2.amazonaws.com",
+      "user": {
+        "account": {
+          "uid": "123837392027"
+        }
+      }
+    },
+    "unmapped": {
+      "f1": {
+        "name": "requestParameters",
+        "value": null
+      },
+      "f2": {
+        "name": "responseElements",
+        "value": null
+      },
+      "f3": {
+        "name": "readOnly",
+        "value": false
+      },
+      "f4": {
+        "name": "eventType",
+        "value": "AwsServiceEvent"
+      },
+      "f5": {
+        "name": "managementEvent",
+        "value": true
+      },
+      "f6": {
+        "name": "sharedEventID",
+        "value": "b81f7fe5-36b5-49ea-bbc9-6a9007e733c0"
+      },
+      "f7": {
+        "name": "serviceEventDetails",
+        "value": "{\"snapshotId\":\"snap-0e83092ae538da583\"}"
+      },
+      "f8": {
+        "name": "eventCategory",
+        "value": "Management"
+      }
+    }
+  },
+  "columns": {
+    "action": "SharedSnapshotVolumeCreated"
+  },
+  "observed": {
+    "action": "api.operation"
+  },
+  "flags": [
+    "http_request.user_agent",
+    "actor.invoked_by",
+    "src_endpoint.ip",
+    "unmapped"
+  ]
+}

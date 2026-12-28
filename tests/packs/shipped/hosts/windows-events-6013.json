@@ -1,0 +1,83 @@
+{
+  "raw": "08/28/2016 23:57:09 PM\nLogName=System\nSourceName=EventLog\nEventCode=6013\nEventType=4\nType=Information\nComputerName=we5350srv.waynecorpinc.local\nTaskCategory=None\nOpCode=None\nRecordNumber=2421\nKeywords=Classic\nMessage=The system uptime is 47898 seconds.\n",
+  "sourcetype": "WinEventLog:System",
+  "export": {
+    "time": "2016-08-28T17:57:09-06:00",
+    "host": "we5350srv",
+    "source": "WinEventLog:System"
+  },
+  "expected": {
+    "time": 1472428629000,
+    "class_uid": 0,
+    "category_uid": 0,
+    "activity_id": 0,
+    "type_uid": 0,
+    "severity_id": 0,
+    "message": "The system uptime is 47898 seconds.\n",
+    "device": {
+      "name": "we5350srv.waynecorpinc.local",
+      "hostname": "we5350srv",
+      "type_id": 0
+    },
+    "metadata": {
+      "log_source": "we5350srv",
+      "log_name": "WinEventLog:System",
+      "event_code": "6013",
+      "original_event_uid": "2421",
+      "log_level": "Information",
+      "log_provider": "EventLog",
+      "version": "1.10.0",
+      "original_time": "2016-08-28T17:57:09-06:00",
+      "product": {
+        "name": "windows-events"
+      },
+      "profiles": [
+        "host"
+      ]
+    },
+    "unmapped": {
+      "f1": {
+        "name": "LocalTime",
+        "value": "08/28/2016 23:57:09 PM"
+      },
+      "f2": {
+        "name": "LogName",
+        "value": "System"
+      },
+      "f3": {
+        "name": "EventType",
+        "value": "4"
+      },
+      "f4": {
+        "name": "TaskCategory",
+        "value": "None"
+      },
+      "f5": {
+        "name": "OpCode",
+        "value": "None"
+      },
+      "f6": {
+        "name": "Keywords",
+        "value": "Classic"
+      }
+    }
+  },
+  "columns": {
+    "host": "we5350srv",
+    "action": "6013"
+  },
+  "observed": {
+    "host": "device.hostname",
+    "action": "metadata.event_code"
+  },
+  "flags": [
+    "message",
+    "metadata.log_provider",
+    "metadata.log_source",
+    "metadata.log_name",
+    "device.name",
+    "device.hostname",
+    "metadata.log_level",
+    "unmapped"
+  ]
+}

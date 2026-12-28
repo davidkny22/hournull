@@ -1,0 +1,114 @@
+{
+  "raw": "08/28/2016 23:59:00 PM\nLogName=Security\nSourceName=Microsoft Windows security auditing.\nEventCode=4624\nEventType=0\nType=Information\nComputerName=we3614srv.waynecorpinc.local\nTaskCategory=Logon\nOpCode=Info\nRecordNumber=44608\nKeywords=Audit Success\nMessage=An account was successfully logged on.\n\nSubject:\n\tSecurity ID:\t\tNULL SID\n\tAccount Name:\t\t-\n\tAccount Domain:\t\t-\n\tLogon ID:\t\t0x0\n\nLogon Type:\t\t\t3\n\nImpersonation Level:\t\tImpersonation\n\nNew Logon:\n\tSecurity ID:\t\tNT AUTHORITY\\SYSTEM\n\tAccount Name:\t\twe3614srv$\n\tAccount Domain:\t\tWAYNECORPINC\n\tLogon ID:\t\t0x1B778B9\n\tLogon GUID:\t\t{CCFDB956-5500-C439-66AC-A2657C632FF9}\n\nProcess Information:\n\tProcess ID:\t\t0x0\n\tProcess Name:\t\t-\n\nNetwork Information:\n\tWorkstation Name:\t\n\tSource Network Address:\t::1\n\tSource Port:\t\t50784\n\nDetailed Authentication Information:\n\tLogon Process:\t\tKerberos\n\tAuthentication Package:\tKerberos\n\tTransited Services:\t-\n\tPackage Name (NTLM only):\t-\n\tKey Length:\t\t0\n\nThis event is generated when a logon session is created. It is generated on the computer that was accessed.\n\nThe subject fields indicate the account on the local system which requested the logon. This is most commonly a service such as the Server service, or a local process such as Winlogon.exe or Services.exe.\n\nThe logon type field indicates the kind of logon that occurred. The most common types are 2 (interactive) and 3 (network).\n\nThe New Logon fields indicate the account for whom the new logon was created, i.e. the account that was logged on.\n\nThe network fields indicate where a remote logon request originated. Workstation name is not always available and may be left blank in some cases.\n\nThe impersonation level field indicates the extent to which a process in the logon session can impersonate.\n\nThe authentication information fields provide detailed information about this specific logon request.\n\t- Logon GUID is a unique identifier that can be used to correlate this event with a KDC event.\n\t- Transited services indicate which intermediate services have participated in this logon request.\n\t- Package name indicates which sub-protocol was used among the NTLM protocols.\n\t- Key length indicates the length of the generated session key. This will be 0 if no session key was requested.\n",
+  "sourcetype": "WinEventLog:Security",
+  "export": {
+    "time": "2016-08-28T17:59:00-06:00",
+    "host": "we3614srv",
+    "source": "WinEventLog:Security"
+  },
+  "expected": {
+    "time": 1472428740000,
+    "class_uid": 3002,
+    "category_uid": 3,
+    "activity_id": 1,
+    "type_uid": 300201,
+    "severity_id": 0,
+    "message": "An account was successfully logged on.\n\nSubject:\n\tSecurity ID:\t\tNULL SID\n\tAccount Name:\t\t-\n\tAccount Domain:\t\t-\n\tLogon ID:\t\t0x0\n\nLogon Type:\t\t\t3\n\nImpersonation Level:\t\tImpersonation\n\nNew Logon:\n\tSecurity ID:\t\tNT AUTHORITY\\SYSTEM\n\tAccount Name:\t\twe3614srv$\n\tAccount Domain:\t\tWAYNECORPINC\n\tLogon ID:\t\t0x1B778B9\n\tLogon GUID:\t\t{CCFDB956-5500-C439-66AC-A2657C632FF9}\n\nProcess Information:\n\tProcess ID:\t\t0x0\n\tProcess Name:\t\t-\n\nNetwork Information:\n\tWorkstation Name:\t\n\tSource Network Address:\t::1\n\tSource Port:\t\t50784\n\nDetailed Authentication Information:\n\tLogon Process:\t\tKerberos\n\tAuthentication Package:\tKerberos\n\tTransited Services:\t-\n\tPackage Name (NTLM only):\t-\n\tKey Length:\t\t0\n\nThis event is generated when a logon session is created. It is generated on the computer that was accessed.\n\nThe subject fields indicate the account on the local system which requested the logon. This is most commonly a service such as the Server service, or a local process such as Winlogon.exe or Services.exe.\n\nThe logon type field indicates the kind of logon that occurred. The most common types are 2 (interactive) and 3 (network).\n\nThe New Logon fields indicate the account for whom the new logon was created, i.e. the account that was logged on.\n\nThe network fields indicate where a remote logon request originated. Workstation name is not always available and may be left blank in some cases.\n\nThe impersonation level field indicates the extent to which a process in the logon session can impersonate.\n\nThe authentication information fields provide detailed information about this specific logon request.\n\t- Logon GUID is a unique identifier that can be used to correlate this event with a KDC event.\n\t- Transited services indicate which intermediate services have participated in this logon request.\n\t- Package name indicates which sub-protocol was used among the NTLM protocols.\n\t- Key length indicates the length of the generated session key. This will be 0 if no session key was requested.\n",
+    "device": {
+      "name": "we3614srv.waynecorpinc.local",
+      "hostname": "we3614srv",
+      "type_id": 0
+    },
+    "metadata": {
+      "log_source": "we3614srv",
+      "log_name": "WinEventLog:Security",
+      "event_code": "4624",
+      "original_event_uid": "44608",
+      "log_level": "Information",
+      "log_provider": "Microsoft Windows security auditing.",
+      "version": "1.10.0",
+      "original_time": "2016-08-28T17:59:00-06:00",
+      "product": {
+        "name": "windows-events"
+      },
+      "profiles": [
+        "host"
+      ]
+    },
+    "status_id": 1,
+    "user": {
+      "name": "we3614srv$",
+      "domain": "WAYNECORPINC"
+    },
+    "logon_type_id": 3,
+    "session": {
+      "uid": "0x1B778B9"
+    },
+    "dst_endpoint": {
+      "hostname": "we3614srv.waynecorpinc.local"
+    },
+    "actor": {
+      "process": {
+        "pid": 0
+      }
+    },
+    "auth_protocol": "Kerberos",
+    "src_endpoint": {
+      "ip": "::1",
+      "port": 50784
+    },
+    "unmapped": {
+      "f1": {
+        "name": "LocalTime",
+        "value": "08/28/2016 23:59:00 PM"
+      },
+      "f2": {
+        "name": "LogName",
+        "value": "Security"
+      },
+      "f3": {
+        "name": "EventType",
+        "value": "0"
+      },
+      "f4": {
+        "name": "TaskCategory",
+        "value": "Logon"
+      },
+      "f5": {
+        "name": "OpCode",
+        "value": "Info"
+      },
+      "f6": {
+        "name": "Keywords",
+        "value": "Audit Success"
+      }
+    }
+  },
+  "columns": {
+    "host": "we3614srv",
+    "action": "4624",
+    "user": "we3614srv$",
+    "src_ip": "::1"
+  },
+  "observed": {
+    "host": "device.hostname",
+    "action": "metadata.event_code",
+    "user": "user.name",
+    "src_ip": "src_endpoint.ip"
+  },
+  "flags": [
+    "message",
+    "user.name",
+    "user.domain",
+    "metadata.log_provider",
+    "metadata.log_source",
+    "metadata.log_name",
+    "device.name",
+    "device.hostname",
+    "metadata.log_level",
+    "dst_endpoint.hostname",
+    "session.uid",
+    "auth_protocol",
+    "unmapped"
+  ]
+}

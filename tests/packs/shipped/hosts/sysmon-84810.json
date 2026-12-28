@@ -1,0 +1,135 @@
+{
+  "raw": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385F-C22A-43E0-BF4C-06F5698FFBD9}'/><EventID>7</EventID><Version>3</Version><Level>4</Level><Task>7</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2016-08-24T18:27:39.442952700Z'/><EventRecordID>447484</EventRecordID><Correlation/><Execution ProcessID='1216' ThreadID='1768'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>we8105desk.waynecorpinc.local</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='UtcTime'>2016-08-24 18:27:39.442</Data><Data Name='ProcessGuid'>{0F2D76F0-E71B-57BD-0000-0010CEB0B000}</Data><Data Name='ProcessId'>4144</Data><Data Name='Image'>C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunk-winprintmon.exe</Data><Data Name='ImageLoaded'>C:\\Windows\\System32\\dbghelp.dll</Data><Data Name='Hashes'>SHA1=8835DBDA73B15F87CCEEDFE707B9166BAD409440,MD5=A7A8CA53D9C9FD90C07AB0EB38E5316B,SHA256=B98722E76601A98F038F40703C4B8BD21B5EC3B65DC1B07B7C367C06448F8A0E,IMPHASH=D25DA8E03D4A355E93BDB24B2BFBC598</Data><Data Name='Signed'>true</Data><Data Name='Signature'>Microsoft Windows</Data></EventData></Event>",
+  "sourcetype": "XmlWinEventLog:Microsoft-Windows-Sysmon/Operational",
+  "export": {
+    "time": "2016-08-24T12:27:39-06:00",
+    "host": "we8105desk",
+    "source": "WinEventLog:Microsoft-Windows-Sysmon/Operational"
+  },
+  "expected": {
+    "time": 1472063259442,
+    "class_uid": 1005,
+    "category_uid": 1,
+    "activity_id": 1,
+    "type_uid": 100501,
+    "severity_id": 0,
+    "device": {
+      "name": "we8105desk.waynecorpinc.local",
+      "hostname": "we8105desk",
+      "type_id": 0
+    },
+    "metadata": {
+      "log_source": "we8105desk",
+      "log_name": "WinEventLog:Microsoft-Windows-Sysmon/Operational",
+      "event_code": "7",
+      "original_event_uid": "447484",
+      "log_level": "4",
+      "log_provider": "Microsoft-Windows-Sysmon",
+      "version": "1.10.0",
+      "original_time": "2016-08-24T18:27:39.442952700Z",
+      "product": {
+        "name": "sysmon"
+      },
+      "profiles": []
+    },
+    "actor": {
+      "process": {
+        "pid": 4144,
+        "path": "C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunk-winprintmon.exe",
+        "uid": "{0F2D76F0-E71B-57BD-0000-0010CEB0B000}"
+      }
+    },
+    "module": {
+      "load_type_id": 0,
+      "file": {
+        "type_id": 0,
+        "path": "C:\\Windows\\System32\\dbghelp.dll",
+        "name": "dbghelp.dll",
+        "hashes": [
+          {
+            "algorithm_id": 3,
+            "value": "B98722E76601A98F038F40703C4B8BD21B5EC3B65DC1B07B7C367C06448F8A0E"
+          }
+        ]
+      }
+    },
+    "unmapped": {
+      "f1": {
+        "name": "System.Provider.Guid",
+        "value": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+      },
+      "f2": {
+        "name": "System.Version",
+        "value": "3"
+      },
+      "f3": {
+        "name": "System.Task",
+        "value": "7"
+      },
+      "f4": {
+        "name": "System.Opcode",
+        "value": "0"
+      },
+      "f5": {
+        "name": "System.Keywords",
+        "value": "0x8000000000000000"
+      },
+      "f6": {
+        "name": "System.Execution.ProcessID",
+        "value": "1216"
+      },
+      "f7": {
+        "name": "System.Execution.ThreadID",
+        "value": "1768"
+      },
+      "f8": {
+        "name": "System.Channel",
+        "value": "Microsoft-Windows-Sysmon/Operational"
+      },
+      "f9": {
+        "name": "System.Security.UserID",
+        "value": "S-1-5-18"
+      },
+      "f10": {
+        "name": "EventData.UtcTime",
+        "value": "2016-08-24 18:27:39.442"
+      },
+      "f11": {
+        "name": "EventData.Hashes",
+        "value": "SHA1=8835DBDA73B15F87CCEEDFE707B9166BAD409440,MD5=A7A8CA53D9C9FD90C07AB0EB38E5316B,SHA256=B98722E76601A98F038F40703C4B8BD21B5EC3B65DC1B07B7C367C06448F8A0E,IMPHASH=D25DA8E03D4A355E93BDB24B2BFBC598"
+      },
+      "f12": {
+        "name": "EventData.Signed",
+        "value": "true"
+      },
+      "f13": {
+        "name": "EventData.Signature",
+        "value": "Microsoft Windows"
+      }
+    }
+  },
+  "columns": {
+    "host": "we8105desk",
+    "action": "7",
+    "process": "C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunk-winprintmon.exe",
+    "file_hash": "b98722e76601a98f038f40703c4b8bd21b5ec3b65dc1b07b7c367c06448f8a0e"
+  },
+  "observed": {
+    "host": "device.hostname",
+    "action": "metadata.event_code",
+    "process": "actor.process.path",
+    "file_hash": "module.file.hashes.0.value"
+  },
+  "flags": [
+    "metadata.log_provider",
+    "actor.process.path",
+    "module.file.path",
+    "module.file.name",
+    "module.file.hashes.0.value",
+    "metadata.log_source",
+    "metadata.log_name",
+    "device.name",
+    "device.hostname",
+    "unmapped"
+  ]
+}

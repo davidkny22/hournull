@@ -1,0 +1,116 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+pack: iis
+version: 1
+ocsf_version: "1.10.0"
+unmapped: keep
+match:
+  splunk_sourcetype: [iis]
+  native: {line_matches: '^(?!\s*<)(?:.* )?\d{4}-\d\d-\d\d(?: |$)'}
+routes:
+  - &request
+    parse: w3c
+    when: [{field: cs-host, exists: true}, {field: cs-uri-stem, prefix: "/"}, {field: cs-uri-query, exists: true}, {field: s-port, equals: 443}]
+    class: http_activity
+    activity: &method {from: cs-method, transform: [{map_values: {PROPFIND: Property Find, PROPPATCH: Property Patch, MKCOL: Make Collection}}]}
+    map: &native
+      time: &time {template: '{date} {time}', parse: iso8601, tz: UTC}
+      src_endpoint.ip: {from: c-ip}
+      dst_endpoint.ip: {from: s-ip}
+      dst_endpoint.hostname: {from: cs-host, transform: [url_host]}
+      dst_endpoint.port: {from: s-port, transform: [int]}
+      actor.user.name: {from: cs-username, transform: [account_name]}
+      actor.user.domain: {from: cs-username, transform: [account_domain]}
+      http_request.http_method: {from: cs-method}
+      http_request.url.hostname: {from: cs-host, transform: [url_host]}
+      http_request.url.port: {from: cs-host, transform: [url_port]}
+      http_request.url.path: {from: cs-uri-stem}
+      http_request.url.query_string: {from: cs-uri-query}
+      http_request.url.url_string: {template: 'https://{cs-host}{cs-uri-stem}?{cs-uri-query}'}
+      http_request.user_agent: {from: cs(User-Agent)}
+      http_request.referrer: {from: cs(Referer)}
+      http_response.code: {from: sc-status, transform: [int]}
+      status_id: {from: sc-status, transform: [{map_values: &httpStatus {
+        100: null, 101: null, 102: null, 103: null,
+        200: 1, 201: 1, 202: 1, 203: 1, 204: 1, 205: 1, 206: 1, 207: 1, 208: 1, 226: 1,
+        300: null, 301: null, 302: null, 303: null, 304: null, 305: null, 306: null, 307: null, 308: null,
+        400: 2, 401: 2, 402: 2, 403: 2, 404: 2, 405: 2, 406: 2, 407: 2, 408: 2, 409: 2,
+        410: 2, 411: 2, 412: 2, 413: 2, 414: 2, 415: 2, 416: 2, 417: 2, 418: 2,
+        421: 2, 422: 2, 423: 2, 424: 2, 425: 2, 426: 2, 428: 2, 429: 2, 431: 2, 451: 2,
+        500: 2, 501: 2, 502: 2, 503: 2, 504: 2, 505: 2, 506: 2, 507: 2, 508: 2, 510: 2, 511: 2
+      }}]}
+      duration: {from: time-taken, transform: [int]}
+    flagged: [http_request.user_agent, http_request.url, http_request.referrer, http_request.http_method, actor.user, dst_endpoint.hostname]
+    observables: &columns {src_ip: src_endpoint.ip, dst_ip: dst_endpoint.ip, user: actor.user.name, domain: http_request.url.hostname, url: http_request.url.url_string, action: http_request.http_method}
+
+  - <<: *request
+    when: [{field: cs-host, exists: true}, {field: cs-uri-stem, prefix: "/"}, {field: s-port, equals: 443}]
+    map:
+      <<: *native
+      http_request.url.url_string: {template: 'https://{cs-host}{cs-uri-stem}'}
+
+  - <<: *request
+    when: [{field: cs-host, exists: true}, {field: cs-uri-stem, prefix: "/"}, {field: cs-uri-query, exists: true}]
+    map:
+      <<: *native
+      http_request.url.url_string: {template: 'http://{cs-host}{cs-uri-stem}?{cs-uri-query}'}
+
+  - <<: *request
+    when: [{field: cs-host, exists: true}, {field: cs-uri-stem, prefix: "/"}]
+    map:
+      <<: *native
+      http_request.url.url_string: {template: 'http://{cs-host}{cs-uri-stem}'}
+
+  - <<: *request
+    when: {field: cs-uri-query, exists: true}
+    map:
+      <<: *native
+      http_request.url.url_string: {template: '{cs-uri-stem}?{cs-uri-query}'}
+
+  - <<: *request
+    when: []
+    map:
+      <<: *native
+      http_request.url.url_string: {from: cs-uri-stem}
+
+  # The export omits the column names.
+  - &export
+    parse:
+      regex: >-
+        (?x)(?P<date>\d{4}-\d\d-\d\d)[ ]+(?P<time>[^ ]+)[ ]+(?P<server>[^ ]+)[ ]+(?P<method>[^ ]+)[ ]+
+        (?P<path>[^ ]+)[ ]+(?P<query>[^ ]+)[ ]+(?P<port>[^ ]+)[ ]+(?P<user>[^ ]+)[ ]+(?P<client>[^ ]+)[ ]+
+        (?P<agent>[^ ]+)[ ]+(?P<referer>[^ ]+)[ ]+(?P<status>[^ ]+)[ ]+(?P<substatus>[^ ]+)[ ]+(?P<winstatus>[^ ]+)[ ]+(?P<elapsed>[^ ]+)[ ]*
+    when: [{field: export.host, exists: true}, {field: query, equals: '-'}]
+    class: http_activity
+    activity: {from: method, transform: [{map_values: {PROPFIND: Property Find, PROPPATCH: Property Patch, MKCOL: Make Collection}}]}
+    map: &fields
+      time: *time
+      metadata.log_name: {from: export.source}
+      device.name: {from: export.host}
+      device.hostname: {from: export.host, transform: [short_host]}
+      device.type_id: {value: 0}
+      src_endpoint.ip: {from: client}
+      dst_endpoint.ip: {from: server}
+      dst_endpoint.port: {from: port, transform: [int]}
+      actor.user.name: {from: user, transform: [account_name]}
+      actor.user.domain: {from: user, transform: [account_domain]}
+      http_request.http_method: {from: method}
+      http_request.url.path: {from: path}
+      http_request.url.query_string: {from: query, transform: [{map_values: {'-': null}}]}
+      http_request.url.url_string: {from: path}
+      http_request.user_agent: {from: agent, transform: [{map_values: {'-': null}}]}
+      http_request.referrer: {from: referer, transform: [{map_values: {'-': null}}]}
+      http_response.code: {from: status, transform: [int]}
+      status_id: {from: status, transform: [{map_values: *httpStatus}]}
+      duration: {from: elapsed, transform: [int]}
+    flagged: [http_request.user_agent, http_request.url, http_request.referrer, http_request.http_method, actor.user]
+    observables:
+      <<: *columns
+      host: device.hostname
+
+  - <<: *export
+    when: {field: export.host, exists: true}
+    map:
+      <<: *fields
+      http_request.url.url_string: {template: '{path}?{query}'}

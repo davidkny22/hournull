@@ -1,0 +1,29 @@
+[sysmon]
+1 = ["process_activity", "Launch"]
+5 = ["process_activity", "Terminate"]
+8 = ["process_activity", "Inject"]
+10 = ["process_activity", "Open"]
+2 = ["file_activity", "Set Attributes"]
+11 = ["file_activity", "Create"]
+15 = ["file_activity", "Create"]
+23 = ["file_activity", "Delete"]
+26 = ["file_activity", "Delete"]
+3 = ["network_activity", "Open"]
+7 = ["module_activity", "Load"]
+22 = ["dns_activity", "Query"]
+
+[registry]
+CreateKey = ["registry_key_activity", "Create"]
+DeleteKey = ["registry_key_activity", "Delete"]
+RenameKey = ["registry_key_activity", "Rename"]
+SetValue = ["registry_value_activity", "Set"]
+DeleteValue = ["registry_value_activity", "Delete"]
+RenameValue = ["registry_value_activity", "Modify"]
+
+# Fingerprint algorithm identifiers, in order of preference.
+[hashes]
+SHA512 = 5
+SHA384 = 4
+SHA256 = 3
+SHA1 = 2
+MD5 = 1

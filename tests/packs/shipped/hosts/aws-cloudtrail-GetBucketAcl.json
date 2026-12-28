@@ -1,0 +1,156 @@
+{
+  "raw": {
+    "eventVersion": "1.08",
+    "userIdentity": {
+      "type": "AWSService",
+      "invokedBy": "cloudtrail.amazonaws.com"
+    },
+    "eventTime": "2023-07-10T12:00:31Z",
+    "eventSource": "s3.amazonaws.com",
+    "eventName": "GetBucketAcl",
+    "awsRegion": "us-east-1",
+    "sourceIPAddress": "cloudtrail.amazonaws.com",
+    "userAgent": "cloudtrail.amazonaws.com",
+    "requestParameters": {
+      "bucketName": "stratus-red-team-ctlr-bucket-zqfsvooxqj",
+      "Host": "stratus-red-team-ctlr-bucket-zqfsvooxqj.s3.us-east-1.amazonaws.com",
+      "acl": ""
+    },
+    "responseElements": null,
+    "additionalEventData": {
+      "SignatureVersion": "SigV4",
+      "CipherSuite": "ECDHE-RSA-AES128-GCM-SHA256",
+      "bytesTransferredIn": 0,
+      "AuthenticationMethod": "AuthHeader",
+      "x-amz-id-2": "SDLilSr+c7w6cpAjm6VKBfGPzgyWc5T2RlnsRxvtXgOpDmNPO7mIFVMpgGJhyJWDiITgz/ygCHA=",
+      "bytesTransferredOut": 552
+    },
+    "requestID": "2S8ETNRZSS2PZPNJ",
+    "eventID": "24239609-ea6d-43a3-8dad-894bebe7f6f1",
+    "readOnly": true,
+    "resources": [
+      {
+        "accountId": "123837392027",
+        "type": "AWS::S3::Bucket",
+        "ARN": "arn:aws:s3:::stratus-red-team-ctlr-bucket-zqfsvooxqj"
+      }
+    ],
+    "eventType": "AwsApiCall",
+    "managementEvent": true,
+    "recipientAccountId": "123837392027",
+    "sharedEventID": "01397393-6713-4e93-8e28-4f7a541d0e67",
+    "vpcEndpointId": "vpce-09392f888cd7298db",
+    "eventCategory": "Management"
+  },
+  "sourcetype": null,
+  "export": null,
+  "expected": {
+    "time": 1688990431000,
+    "class_uid": 6003,
+    "category_uid": 6,
+    "activity_id": 2,
+    "type_uid": 600302,
+    "severity_id": 0,
+    "metadata": {
+      "uid": "24239609-ea6d-43a3-8dad-894bebe7f6f1",
+      "log_version": "1.08",
+      "version": "1.10.0",
+      "original_time": "2023-07-10T12:00:31Z",
+      "product": {
+        "name": "aws-cloudtrail"
+      },
+      "profiles": [
+        "cloud"
+      ]
+    },
+    "cloud": {
+      "provider": "AWS",
+      "region": "us-east-1",
+      "account": {
+        "uid": "123837392027"
+      }
+    },
+    "http_request": {
+      "user_agent": "cloudtrail.amazonaws.com"
+    },
+    "src_endpoint": {
+      "ip": "cloudtrail.amazonaws.com"
+    },
+    "api": {
+      "operation": "GetBucketAcl",
+      "service": {
+        "name": "s3.amazonaws.com"
+      },
+      "request": {
+        "uid": "2S8ETNRZSS2PZPNJ",
+        "data": "{\"bucketName\":\"stratus-red-team-ctlr-bucket-zqfsvooxqj\",\"Host\":\"stratus-red-team-ctlr-bucket-zqfsvooxqj.s3.us-east-1.amazonaws.com\",\"acl\":\"\"}"
+      }
+    },
+    "actor": {
+      "invoked_by": "cloudtrail.amazonaws.com"
+    },
+    "resources": [
+      {
+        "uid": "arn:aws:s3:::stratus-red-team-ctlr-bucket-zqfsvooxqj",
+        "type": "AWS::S3::Bucket"
+      }
+    ],
+    "unmapped": {
+      "f1": {
+        "name": "userIdentity.type",
+        "value": "AWSService"
+      },
+      "f2": {
+        "name": "responseElements",
+        "value": null
+      },
+      "f3": {
+        "name": "additionalEventData",
+        "value": "{\"SignatureVersion\":\"SigV4\",\"CipherSuite\":\"ECDHE-RSA-AES128-GCM-SHA256\",\"bytesTransferredIn\":0,\"AuthenticationMethod\":\"AuthHeader\",\"x-amz-id-2\":\"SDLilSr+c7w6cpAjm6VKBfGPzgyWc5T2RlnsRxvtXgOpDmNPO7mIFVMpgGJhyJWDiITgz/ygCHA=\",\"bytesTransferredOut\":552}"
+      },
+      "f4": {
+        "name": "readOnly",
+        "value": true
+      },
+      "f5": {
+        "name": "resources.0.accountId",
+        "value": "123837392027"
+      },
+      "f6": {
+        "name": "eventType",
+        "value": "AwsApiCall"
+      },
+      "f7": {
+        "name": "managementEvent",
+        "value": true
+      },
+      "f8": {
+        "name": "sharedEventID",
+        "value": "01397393-6713-4e93-8e28-4f7a541d0e67"
+      },
+      "f9": {
+        "name": "vpcEndpointId",
+        "value": "vpce-09392f888cd7298db"
+      },
+      "f10": {
+        "name": "eventCategory",
+        "value": "Management"
+      }
+    }
+  },
+  "columns": {
+    "action": "GetBucketAcl"
+  },
+  "observed": {
+    "action": "api.operation"
+  },
+  "flags": [
+    "http_request.user_agent",
+    "api.request.uid",
+    "api.request.data",
+    "actor.invoked_by",
+    "resources.0.uid",
+    "src_endpoint.ip",
+    "unmapped"
+  ]
+}

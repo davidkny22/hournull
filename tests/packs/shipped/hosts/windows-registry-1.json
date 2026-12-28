@@ -1,0 +1,77 @@
+{
+  "raw": "08/24/2016 12:27:42.110\nevent_status=\"(0)The operation completed successfully.\"\npid=708\nprocess_image=\"c:\\Windows\\System32\\svchost.exe\"\nregistry_type=\"CreateKey\"\nkey_path=\"HKLM\\system\\controlset001\\control\\deviceclasses\"\ndata_type=\"REG_NONE\"\ndata=\"\"",
+  "sourcetype": "WinRegistry",
+  "export": {
+    "time": "2016-08-24T12:27:42-06:00",
+    "host": "we8105desk",
+    "source": "WinRegistry"
+  },
+  "expected": {
+    "time": 1472063262000,
+    "class_uid": 201001,
+    "category_uid": 1,
+    "activity_id": 1,
+    "type_uid": 20100101,
+    "severity_id": 0,
+    "device": {
+      "name": "we8105desk",
+      "hostname": "we8105desk",
+      "type_id": 0
+    },
+    "metadata": {
+      "log_name": "WinRegistry",
+      "version": "1.10.0",
+      "original_time": "2016-08-24T12:27:42-06:00",
+      "product": {
+        "name": "windows-registry"
+      },
+      "profiles": [],
+      "event_code": "CreateKey"
+    },
+    "actor": {
+      "process": {
+        "pid": 708,
+        "path": "c:\\Windows\\System32\\svchost.exe"
+      }
+    },
+    "status_id": 1,
+    "status_detail": "(0)The operation completed successfully.",
+    "reg_key": {
+      "path": "HKLM\\system\\controlset001\\control\\deviceclasses"
+    },
+    "unmapped": {
+      "f1": {
+        "name": "data_type",
+        "value": "REG_NONE"
+      },
+      "f2": {
+        "name": "data",
+        "value": ""
+      },
+      "f3": {
+        "name": "text",
+        "value": "08/24/2016 12:27:42.110"
+      }
+    }
+  },
+  "columns": {
+    "host": "we8105desk",
+    "process": "c:\\Windows\\System32\\svchost.exe",
+    "action": "CreateKey"
+  },
+  "observed": {
+    "host": "device.hostname",
+    "process": "actor.process.path",
+    "action": "metadata.event_code"
+  },
+  "flags": [
+    "reg_key.path",
+    "actor.process.path",
+    "metadata.event_code",
+    "device.name",
+    "device.hostname",
+    "metadata.log_name",
+    "status_detail",
+    "unmapped"
+  ]
+}

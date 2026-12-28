@@ -1,0 +1,214 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+pack: fortigate
+version: 1
+ocsf_version: "1.10.0"
+unmapped: keep
+match:
+  splunk_sourcetype: [fgt_utm, fgt_event, fgt_traffic]
+  native: {line_matches: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\d\d-\d\dT\S+) \S+ )?date=\S+ time=\S+ (?:.* )?type="?(?:utm|event|traffic)"?(?: |$)'}
+routes:
+  - &web
+    parse: kv
+    class: http_activity
+    when: [{field: type, equals: utm}, {field: subtype, equals: webfilter}, {field: hostname, exists: true}, {field: url, prefix: "/"}, {field: service, equals: HTTPS}]
+    map: &webFields
+      time: &instant
+        - {from: eventtime, parse: epoch}
+        - {template: '{date} {time}{tz}', parse: iso8601}
+        - {from: export.time, parse: iso8601}
+      metadata.loggers.0.name: &sensor [{from: export.host}, {from: devname}]
+      metadata.log_name: &source {from: export.source}
+      metadata.event_code: &code {from: logid}
+      device.name: &device {from: devname}
+      # The template gives 0 (Unknown) only when devname is present.
+      device.type_id: &unknown {template: '0 {devname}', transform: [{split: ' '}, {index: 0}, int]}
+      message: &msg {from: msg}
+      action: &action {from: action}
+      status_id: &result {from: action, transform: [{map_values: {pass: 1, passthrough: 1, accept: 1, allow: 1, block: 2, blocked: 2, deny: 2, dropped: 2, close: null, timeout: null, server-rst: null, client-rst: null, ip-conn: null, start: null}}]}
+      src_endpoint.ip: &src {from: srcip}
+      dst_endpoint.ip: &dst {from: dstip}
+      src_endpoint.port: &sport {from: srcport, transform: [int]}
+      dst_endpoint.port: &dport {from: dstport, transform: [int]}
+      traffic.bytes_in: &received {from: rcvdbyte, transform: [int]}
+      traffic.bytes_out: &sent {from: sentbyte, transform: [int]}
+      http_request.url.url_string: {template: 'https://{hostname}{url}'}
+      http_request.url.hostname: {from: hostname, transform: [url_host]}
+      http_request.url.port: {from: hostname, transform: [url_port]}
+      http_request.user_agent: {from: agent}
+      http_request.referrer: {from: referralurl}
+    flagged: [http_request.user_agent, http_request.url, http_request.referrer, message, action, metadata.event_code, metadata.log_name, metadata.loggers]
+    observables: {src_ip: src_endpoint.ip, dst_ip: dst_endpoint.ip, domain: http_request.url.hostname, url: http_request.url.url_string, action: action}
+
+  - &http
+    <<: *web
+    when: [{field: type, equals: utm}, {field: subtype, equals: webfilter}, {field: hostname, exists: true}, {field: url, prefix: "/"}]
+    map: &httpFields
+      <<: *webFields
+      http_request.url.url_string: {template: 'http://{hostname}{url}'}
+
+  - &path
+    <<: *web
+    when: [{field: type, equals: utm}, {field: subtype, equals: webfilter}]
+    map: &pathFields
+      <<: *webFields
+      http_request.url.url_string: [{from: url}, {from: hostname}]
+
+  - &app
+    parse: kv
+    class: network_activity
+    when: [{field: type, equals: utm}, {field: subtype, equals: app-ctrl}, {field: hostname, exists: true}, {field: url, prefix: "/"}, {field: service, equals: HTTPS}]
+    activity: Traffic
+    map: &appFields
+      time: *instant
+      metadata.loggers.0.name: *sensor
+      metadata.log_name: *source
+      metadata.event_code: *code
+      device.name: *device
+      device.type_id: *unknown
+      message: *msg
+      action: *action
+      status_id: *result
+      src_endpoint.ip: *src
+      dst_endpoint.ip: *dst
+      src_endpoint.port: *sport
+      dst_endpoint.port: *dport
+      traffic.bytes_in: *received
+      traffic.bytes_out: *sent
+      app_name: {from: app}
+      url.hostname: {from: hostname, transform: [url_host]}
+      url.port: {from: hostname, transform: [url_port]}
+      url.url_string: {template: 'https://{hostname}{url}'}
+    flagged: [url, message, action, app_name, metadata.event_code, metadata.log_name, metadata.loggers]
+    observables: {src_ip: src_endpoint.ip, dst_ip: dst_endpoint.ip, domain: url.hostname, url: url.url_string, action: action}
+
+  - &plain
+    <<: *app
+    when: [{field: type, equals: utm}, {field: subtype, equals: app-ctrl}, {field: hostname, exists: true}, {field: url, prefix: "/"}]
+    map: &plainFields
+      <<: *appFields
+      url.url_string: {template: 'http://{hostname}{url}'}
+
+  - &other
+    <<: *app
+    when: [{field: type, equals: utm}, {field: subtype, equals: app-ctrl}]
+    map: &otherFields
+      <<: *appFields
+      url.url_string: [{from: url}, {from: hostname}]
+
+  - &traffic
+    <<: *other
+    when: [{field: type, equals: traffic}]
+    map: &trafficFields
+      <<: *otherFields
+      src_endpoint.owner.name: {from: user, transform: [account_name]}
+      src_endpoint.owner.domain: {from: user, transform: [account_domain]}
+    flagged: [url, message, action, app_name, src_endpoint.owner, metadata.event_code, metadata.log_name, metadata.loggers]
+    observables: {src_ip: src_endpoint.ip, dst_ip: dst_endpoint.ip, domain: url.hostname, url: url.url_string, user: src_endpoint.owner.name, action: action}
+
+  - &ips
+    parse: kv
+    class: detection_finding
+    when: [{field: type, equals: utm}, {field: subtype, equals: ips}, {field: attack, exists: true}]
+    activity: Create
+    map: &ipsFields
+      time: *instant
+      metadata.loggers.0.name: *sensor
+      metadata.log_name: *source
+      metadata.event_code: *code
+      device.name: *device
+      device.type_id: *unknown
+      message: *msg
+      action: *action
+      finding_info.uid: {from: incidentserialno}
+      finding_info.title: {from: attack}
+      evidences.0.src_endpoint.ip: *src
+      evidences.0.dst_endpoint.ip: *dst
+      evidences.0.src_endpoint.port: *sport
+      evidences.0.dst_endpoint.port: *dport
+      evidences.0.dst_endpoint.hostname: {from: hostname, transform: [url_host]}
+      evidences.0.url.url_string: {from: url}
+    flagged: [message, evidences, finding_info, action, metadata.event_code, metadata.log_name, metadata.loggers]
+    observables: {src_ip: evidences.0.src_endpoint.ip, dst_ip: evidences.0.dst_endpoint.ip, domain: evidences.0.dst_endpoint.hostname, url: evidences.0.url.url_string, action: finding_info.title}
+
+  - &virus
+    <<: *ips
+    when: [{field: type, equals: utm}, {field: subtype, equals: virus}, {field: virus, exists: true}]
+    map: &virusFields
+      <<: *ipsFields
+      finding_info.uid: {from: virusid}
+      finding_info.title: {from: virus}
+      evidences.0.file.name: {from: filename}
+      evidences.0.file.type_id: {value: 1}
+
+  - <<: *ips
+    when: [&utm {field: type, equals: utm}, &finding {field: subtype, in: [ips, virus]}, &file {field: filename, exists: true}, &message {field: msg, exists: true}]
+    map: &scanMessage
+      <<: *virusFields
+      finding_info.uid: *code
+      finding_info.title: *msg
+
+  - <<: *ips
+    when: [*utm, *finding, *file]
+    map: &scanType
+      <<: *scanMessage
+      finding_info.title: &eventType {from: eventtype}
+
+  - <<: *ips
+    when: [*utm, *finding, *message]
+    map: &findingMessage
+      <<: *ipsFields
+      finding_info.uid: *code
+      finding_info.title: *msg
+
+  - <<: *ips
+    when: [*utm, *finding]
+    map: &findingType
+      <<: *findingMessage
+      finding_info.title: *eventType
+
+  - <<: *other
+    when: *utm
+
+  - &auth
+    parse: kv
+    class: authentication
+    when: [&event {field: type, equals: event}, &login {field: action, in: [login, logout]}, &user {field: user, exists: true}, {field: devname, exists: true}]
+    activity: {from: action, transform: [{map_values: {login: Logon, logout: Logoff}}]}
+    map: &authFields
+      time: *instant
+      metadata.loggers.0.name: *sensor
+      metadata.log_name: *source
+      metadata.event_code: *code
+      device.name: *device
+      device.type_id: *unknown
+      message: *msg
+      action: *action
+      status_id: {from: status, transform: [{map_values: {success: 1, failed: 2, failure: 2}}]}
+      user.name: [{from: user, transform: [account_name]}, {from: user}]
+      user.domain: {from: user, transform: [account_domain]}
+      dst_endpoint.name: *device
+      dst_endpoint.ip: *dst
+      src_endpoint.ip: [*src, {from: ui, transform: [{split: '('}, {index: 1}, {split: ')'}, {index: 0}]}]
+    flagged: [user.name, user.domain, message, action, metadata.event_code, metadata.log_name, metadata.loggers]
+    observables: {src_ip: src_endpoint.ip, dst_ip: dst_endpoint.ip, user: user.name, action: action}
+
+  - <<: *auth
+    when: [*event, *login, *user, {field: dstip, exists: true}]
+
+  - &system
+    parse: kv
+    class: base_event
+    when: [{field: type, equals: event}]
+    map: &systemFields
+      time: *instant
+      metadata.loggers.0.name: *sensor
+      metadata.log_name: *source
+      metadata.event_code: *code
+      device.name: *device
+      device.type_id: *unknown
+      message: *msg
+      action: *action
+    flagged: [message, action, metadata.event_code, metadata.log_name, metadata.loggers]
+    observables: {action: action}

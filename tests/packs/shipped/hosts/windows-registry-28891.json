@@ -1,0 +1,75 @@
+{
+  "raw": "08/24/2016 11:16:06.313\nevent_status=\"(0)The operation completed successfully.\"\npid=4324\nprocess_image=\"c:\\Windows\\System32\\wscript.exe\"\nregistry_type=\"SetValue\"\nkey_path=\"HKU\\s-1-5-21-67332772-3493699611-3403467266-1109\\software\\microsoft\\speech\\audiooutput\\tokenenums\\mmaudioout\\{0.0.0.00000000}.{cc7d3d87-5a7e-4c3f-a47b-333e9da8b4cb}\\\"\ndata_type=\"REG_SZ\"\ndata=\"Speakers (Cirrus Logic CS4206B (AB 86))\"",
+  "sourcetype": "WinRegistry",
+  "export": {
+    "time": "2016-08-24T11:16:06-06:00",
+    "host": "we8105desk",
+    "source": "WinRegistry"
+  },
+  "expected": {
+    "time": 1472058966000,
+    "class_uid": 201002,
+    "category_uid": 1,
+    "activity_id": 2,
+    "type_uid": 20100202,
+    "severity_id": 0,
+    "device": {
+      "name": "we8105desk",
+      "hostname": "we8105desk",
+      "type_id": 0
+    },
+    "metadata": {
+      "log_name": "WinRegistry",
+      "version": "1.10.0",
+      "original_time": "2016-08-24T11:16:06-06:00",
+      "product": {
+        "name": "windows-registry"
+      },
+      "profiles": [],
+      "event_code": "SetValue"
+    },
+    "actor": {
+      "process": {
+        "pid": 4324,
+        "path": "c:\\Windows\\System32\\wscript.exe"
+      }
+    },
+    "status_id": 1,
+    "status_detail": "(0)The operation completed successfully.",
+    "reg_value": {
+      "path": "HKU\\s-1-5-21-67332772-3493699611-3403467266-1109\\software\\microsoft\\speech\\audiooutput\\tokenenums\\mmaudioout\\{0.0.0.00000000}.{cc7d3d87-5a7e-4c3f-a47b-333e9da8b4cb}\\",
+      "name": "",
+      "type": "REG_SZ",
+      "data": "Speakers (Cirrus Logic CS4206B (AB 86))"
+    },
+    "unmapped": {
+      "f1": {
+        "name": "text",
+        "value": "08/24/2016 11:16:06.313"
+      }
+    }
+  },
+  "columns": {
+    "host": "we8105desk",
+    "process": "c:\\Windows\\System32\\wscript.exe",
+    "action": "SetValue"
+  },
+  "observed": {
+    "host": "device.hostname",
+    "process": "actor.process.path",
+    "action": "metadata.event_code"
+  },
+  "flags": [
+    "reg_value.data",
+    "reg_value.path",
+    "reg_value.name",
+    "actor.process.path",
+    "metadata.event_code",
+    "device.name",
+    "device.hostname",
+    "metadata.log_name",
+    "status_detail",
+    "reg_value.type",
+    "unmapped"
+  ]
+}

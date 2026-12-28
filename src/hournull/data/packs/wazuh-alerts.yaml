@@ -1,0 +1,54 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+pack: wazuh-alerts
+version: 1
+ocsf_version: "1.10.0"
+match:
+  native: {json_has_field: rule.id}
+routes:
+  - &alert
+    when: {field: data.srcuser, exists: true}
+    class: detection_finding
+    activity: Create
+    map:
+      time: {from: timestamp, parse: iso8601}
+      metadata.uid: {from: id}
+      metadata.loggers.0.name: {from: manager.name}
+      metadata.log_source: {from: location}
+      metadata.log_format: {from: decoder.name}
+      metadata.log_level: {template: "{rule.level}"}
+      finding_info.uid: {template: "{rule.id}"}
+      finding_info.title: {from: rule.description}
+      finding_info.types: {from: rule.groups}
+      raw_data: {from: full_log}
+      device.type_id: {value: 0}
+      device.uid: {from: agent.id}
+      device.name: {from: agent.name}
+      device.hostname: {from: agent.name, transform: [short_host]}
+      device.ip: {from: agent.ip}
+      evidences.0.src_endpoint.ip: {from: data.srcip}
+      evidences.0.dst_endpoint.ip: {from: data.dstip}
+      evidences.0.url.url_string: {from: data.url}
+      evidences.0.actor.user.name:
+        from: data.srcuser
+        transform: &account [account_name]
+      evidences.0.actor.user.domain:
+        from: data.srcuser
+        transform: &domain [account_domain]
+      evidences.0.user.name: {from: data.dstuser, transform: *account}
+      evidences.0.user.domain: {from: data.dstuser, transform: *domain}
+    flagged: [raw_data, evidences.0.url, evidences.0.actor.user, evidences.0.user, metadata.log_source, finding_info.title, finding_info.types]
+    observables: &columns
+      action: finding_info.title
+      host: device.hostname
+      user: evidences.0.actor.user.name
+      src_ip: evidences.0.src_endpoint.ip
+      dst_ip: evidences.0.dst_endpoint.ip
+      url: evidences.0.url.url_string
+  - <<: *alert
+    when: {field: data.srcuser, exists: false}
+    observables:
+      <<: *columns
+      user: evidences.0.user.name
+unmapped: keep

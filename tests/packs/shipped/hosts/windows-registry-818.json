@@ -1,0 +1,75 @@
+{
+  "raw": "08/24/2016 12:27:24.404\nevent_status=\"(0)The operation completed successfully.\"\npid=3640\nprocess_image=\"c:\\Windows\\System32\\igfxpers.exe\"\nregistry_type=\"SetValue\"\nkey_path=\"HKU\\s-1-5-21-67332772-3493699611-3403467266-1109\\software\\intel\\display\\igfxcui\\configurations\\activedevices\\4096-app9cf0\\primaryserialno\"\ndata_type=\"REG_SZ\"\ndata=\"APP9cf0\"",
+  "sourcetype": "WinRegistry",
+  "export": {
+    "time": "2016-08-24T12:27:24-06:00",
+    "host": "we8105desk",
+    "source": "WinRegistry"
+  },
+  "expected": {
+    "time": 1472063244000,
+    "class_uid": 201002,
+    "category_uid": 1,
+    "activity_id": 2,
+    "type_uid": 20100202,
+    "severity_id": 0,
+    "device": {
+      "name": "we8105desk",
+      "hostname": "we8105desk",
+      "type_id": 0
+    },
+    "metadata": {
+      "log_name": "WinRegistry",
+      "version": "1.10.0",
+      "original_time": "2016-08-24T12:27:24-06:00",
+      "product": {
+        "name": "windows-registry"
+      },
+      "profiles": [],
+      "event_code": "SetValue"
+    },
+    "actor": {
+      "process": {
+        "pid": 3640,
+        "path": "c:\\Windows\\System32\\igfxpers.exe"
+      }
+    },
+    "status_id": 1,
+    "status_detail": "(0)The operation completed successfully.",
+    "reg_value": {
+      "path": "HKU\\s-1-5-21-67332772-3493699611-3403467266-1109\\software\\intel\\display\\igfxcui\\configurations\\activedevices\\4096-app9cf0\\primaryserialno",
+      "name": "primaryserialno",
+      "type": "REG_SZ",
+      "data": "APP9cf0"
+    },
+    "unmapped": {
+      "f1": {
+        "name": "text",
+        "value": "08/24/2016 12:27:24.404"
+      }
+    }
+  },
+  "columns": {
+    "host": "we8105desk",
+    "process": "c:\\Windows\\System32\\igfxpers.exe",
+    "action": "SetValue"
+  },
+  "observed": {
+    "host": "device.hostname",
+    "process": "actor.process.path",
+    "action": "metadata.event_code"
+  },
+  "flags": [
+    "reg_value.data",
+    "reg_value.path",
+    "reg_value.name",
+    "actor.process.path",
+    "metadata.event_code",
+    "device.name",
+    "device.hostname",
+    "metadata.log_name",
+    "status_detail",
+    "reg_value.type",
+    "unmapped"
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "raw": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385F-C22A-43E0-BF4C-06F5698FFBD9}'/><EventID>2</EventID><Version>4</Version><Level>4</Level><Task>2</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2016-08-24T17:10:01.185720400Z'/><EventRecordID>408355</EventRecordID><Correlation/><Execution ProcessID='1216' ThreadID='1768'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>we8105desk.waynecorpinc.local</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='UtcTime'>2016-08-24 17:10:01.185</Data><Data Name='ProcessGuid'>{0F2D76F0-D007-57BD-0000-0010D0C73500}</Data><Data Name='ProcessId'>3588</Data><Data Name='Image'>C:\\Users\\bob.smith.WAYNECORPINC\\AppData\\Roaming\\{35ACA89F-933F-6A5D-2776-A3589FB99832}\\osk.exe</Data><Data Name='TargetFilename'>C:\\Users\\bob.smith.WAYNECORPINC\\Desktop\\Office\\Access.en-us\\AccessMUISet.xml</Data><Data Name='CreationUtcTime'>1602-05-15 14:07:01.334</Data><Data Name='PreviousCreationUtcTime'>2016-08-16 16:33:16.192</Data></EventData></Event>",
+  "sourcetype": "XmlWinEventLog:Microsoft-Windows-Sysmon/Operational",
+  "export": {
+    "time": "2016-08-24T11:10:01-06:00",
+    "host": "we8105desk",
+    "source": "WinEventLog:Microsoft-Windows-Sysmon/Operational"
+  },
+  "expected": {
+    "time": 1472058601185,
+    "class_uid": 1001,
+    "category_uid": 1,
+    "activity_id": 6,
+    "type_uid": 100106,
+    "severity_id": 0,
+    "device": {
+      "name": "we8105desk.waynecorpinc.local",
+      "hostname": "we8105desk",
+      "type_id": 0
+    },
+    "metadata": {
+      "log_source": "we8105desk",
+      "log_name": "WinEventLog:Microsoft-Windows-Sysmon/Operational",
+      "event_code": "2",
+      "original_event_uid": "408355",
+      "log_level": "4",
+      "log_provider": "Microsoft-Windows-Sysmon",
+      "version": "1.10.0",
+      "original_time": "2016-08-24T17:10:01.185720400Z",
+      "product": {
+        "name": "sysmon"
+      },
+      "profiles": []
+    },
+    "actor": {
+      "process": {
+        "pid": 3588,
+        "path": "C:\\Users\\bob.smith.WAYNECORPINC\\AppData\\Roaming\\{35ACA89F-933F-6A5D-2776-A3589FB99832}\\osk.exe",
+        "uid": "{0F2D76F0-D007-57BD-0000-0010D0C73500}"
+      }
+    },
+    "file": {
+      "path": "C:\\Users\\bob.smith.WAYNECORPINC\\Desktop\\Office\\Access.en-us\\AccessMUISet.xml",
+      "name": "AccessMUISet.xml",
+      "type_id": 0
+    },
+    "unmapped": {
+      "f1": {
+        "name": "System.Provider.Guid",
+        "value": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+      },
+      "f2": {
+        "name": "System.Version",
+        "value": "4"
+      },
+      "f3": {
+        "name": "System.Task",
+        "value": "2"
+      },
+      "f4": {
+        "name": "System.Opcode",
+        "value": "0"
+      },
+      "f5": {
+        "name": "System.Keywords",
+        "value": "0x8000000000000000"
+      },
+      "f6": {
+        "name": "System.Execution.ProcessID",
+        "value": "1216"
+      },
+      "f7": {
+        "name": "System.Execution.ThreadID",
+        "value": "1768"
+      },
+      "f8": {
+        "name": "System.Channel",
+        "value": "Microsoft-Windows-Sysmon/Operational"
+      },
+      "f9": {
+        "name": "System.Security.UserID",
+        "value": "S-1-5-18"
+      },
+      "f10": {
+        "name": "EventData.UtcTime",
+        "value": "2016-08-24 17:10:01.185"
+      },
+      "f11": {
+        "name": "EventData.CreationUtcTime",
+        "value": "1602-05-15 14:07:01.334"
+      },
+      "f12": {
+        "name": "EventData.PreviousCreationUtcTime",
+        "value": "2016-08-16 16:33:16.192"
+      }
+    }
+  },
+  "columns": {
+    "host": "we8105desk",
+    "action": "2",
+    "process": "C:\\Users\\bob.smith.WAYNECORPINC\\AppData\\Roaming\\{35ACA89F-933F-6A5D-2776-A3589FB99832}\\osk.exe"
+  },
+  "observed": {
+    "host": "device.hostname",
+    "action": "metadata.event_code",
+    "process": "actor.process.path"
+  },
+  "flags": [
+    "file.path",
+    "metadata.log_provider",
+    "actor.process.path",
+    "file.name",
+    "metadata.log_source",
+    "metadata.log_name",
+    "device.name",
+    "device.hostname",
+    "unmapped"
+  ]
+}

@@ -1,0 +1,9 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+pack: ocsf-passthrough
+version: 1
+ocsf_version: "1.10.0"
+match:
+  native: {json_has_field: attestation_list.0.chain_uid}
+converter: hournull.packs.audit_event:convert

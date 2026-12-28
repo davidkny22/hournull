@@ -1,0 +1,167 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+pack: splunk-stream
+version: 1
+ocsf_version: "1.10.0"
+unmapped: keep
+match:
+  splunk_sourcetype: ['stream:http', 'stream:dns']
+  native: {json_has_field: endtime}
+routes:
+  # Keep the original header blocks and bodies together under unmapped.
+  - &web
+    when: [{field: uri, prefix: "/"}, {field: site, exists: true}, {field: site.0, exists: false}, {field: status.0, exists: false}]
+    class: http_activity
+    activity: {from: http_method}
+    map: &http
+      time: &time {from: timestamp, parse: iso8601}
+      end_time: &end {from: endtime, parse: iso8601}
+      metadata.loggers.0.name: &sensor {from: export.host}
+      metadata.log_name: &source {from: export.source}
+      src_endpoint.ip: &src {from: src_ip}
+      dst_endpoint.ip: &dst {from: dest_ip}
+      src_endpoint.port: &sport {from: src_port}
+      dst_endpoint.port: &dport {from: dest_port}
+      traffic.bytes_in: &received {from: bytes_out}
+      traffic.bytes_out: &sent {from: bytes_in}
+      http_request.http_method: {from: http_method}
+      http_request.user_agent: {from: http_user_agent}
+      http_request.referrer: {from: http_referer}
+      http_request.url.url_string: {template: 'http://{site}{uri}'}
+      http_request.url.hostname: {from: site, transform: [url_host]}
+      http_request.url.port: {from: site, transform: [url_port]}
+      http_request.url.path: {from: uri_path}
+      http_request.url.query_string: {from: uri_query}
+      http_response.code: {from: status, transform: [int]}
+      status_id: {from: status, transform: [{map_values: &httpStatus {
+        100: null, 101: null, 102: null, 103: null,
+        200: 1, 201: 1, 202: 1, 203: 1, 204: 1, 205: 1, 206: 1, 207: 1, 208: 1, 226: 1,
+        300: null, 301: null, 302: null, 303: null, 304: null, 305: null, 306: null, 307: null, 308: null,
+        400: 2, 401: 2, 402: 2, 403: 2, 404: 2, 405: 2, 406: 2, 407: 2, 408: 2, 409: 2,
+        410: 2, 411: 2, 412: 2, 413: 2, 414: 2, 415: 2, 416: 2, 417: 2, 418: 2,
+        421: 2, 422: 2, 423: 2, 424: 2, 425: 2, 426: 2, 428: 2, 429: 2, 431: 2, 451: 2,
+        500: 2, 501: 2, 502: 2, 503: 2, 504: 2, 505: 2, 506: 2, 507: 2, 508: 2, 510: 2, 511: 2
+      }}]}
+    flagged: [http_request.user_agent, http_request.url, http_request.referrer, http_request.http_method]
+    observables: {src_ip: src_endpoint.ip, dst_ip: dst_endpoint.ip, url: http_request.url.url_string, domain: http_request.url.hostname, action: http_request.http_method}
+
+  # Repeated request fields describe the same request. Keep the extra copies.
+  - &repeatedRequest
+    <<: *web
+    when: [&relative {field: uri, prefix: "/"}, &sites {field: site.0, exists: true}, &singleStatus {field: status.0, exists: false}]
+    activity: {from: http_method.0}
+    map: &requestFields
+      <<: *http
+      http_request.http_method: {from: http_method.0}
+      http_request.user_agent: {from: http_user_agent.0}
+      http_request.url.hostname: {from: site.0, transform: [url_host]}
+      http_request.url.port: {from: site.0, transform: [url_port]}
+      http_request.url.url_string: {template: 'http://{site.0}{uri}'}
+
+  - <<: *repeatedRequest
+    when: [*sites, *singleStatus]
+    map:
+      <<: *requestFields
+      http_request.url.url_string: {from: uri}
+
+  - <<: *repeatedRequest
+    when: [*relative, *sites]
+    map: &repeatedFields
+      <<: *requestFields
+      http_response.code: &firstCode {from: status.0, transform: [int]}
+      status_id: &firstStatus {from: status.0, transform: [{map_values: *httpStatus}]}
+
+  - <<: *repeatedRequest
+    when: *sites
+    map:
+      <<: *repeatedFields
+      http_request.url.url_string: {from: uri}
+
+  - <<: *web
+    when: [*relative, {field: site, exists: true}, {field: status.0, exists: true}]
+    map: &responseFields
+      <<: *http
+      http_response.code: *firstCode
+      status_id: *firstStatus
+
+  - <<: *web
+    when: {field: status.0, exists: true}
+    map:
+      <<: *responseFields
+      http_request.url.url_string: {from: uri}
+
+  - <<: *web
+    when: {field: uri, exists: true}
+    map:
+      <<: *http
+      http_request.url.url_string: {from: uri}
+
+  # Keep up to 16 addresses in order. Further entries retain their indices under unmapped.
+  - &response
+    when: [{field: host_addr.0, exists: true}, {field: reply_code.0, exists: true}]
+    class: dns_activity
+    activity: Response
+    map: &dns
+      time: *time
+      end_time: *end
+      metadata.loggers.0.name: *sensor
+      metadata.log_name: *source
+      src_endpoint.ip: *src
+      dst_endpoint.ip: *dst
+      src_endpoint.port: *sport
+      dst_endpoint.port: *dport
+      traffic.bytes_in: *received
+      traffic.bytes_out: *sent
+      transaction_id: {from: transaction_id}
+      query.hostname: {from: name.0}
+      answers.0.rdata: {from: host_addr.0}
+      answers.1.rdata: {from: host_addr.1}
+      answers.2.rdata: {from: host_addr.2}
+      answers.3.rdata: {from: host_addr.3}
+      answers.4.rdata: {from: host_addr.4}
+      answers.5.rdata: {from: host_addr.5}
+      answers.6.rdata: {from: host_addr.6}
+      answers.7.rdata: {from: host_addr.7}
+      answers.8.rdata: {from: host_addr.8}
+      answers.9.rdata: {from: host_addr.9}
+      answers.10.rdata: {from: host_addr.10}
+      answers.11.rdata: {from: host_addr.11}
+      answers.12.rdata: {from: host_addr.12}
+      answers.13.rdata: {from: host_addr.13}
+      answers.14.rdata: {from: host_addr.14}
+      answers.15.rdata: {from: host_addr.15}
+      rcode: {from: reply_code.0}
+    flagged: [query, answers, rcode]
+    observables: &dnsColumns {src_ip: src_endpoint.ip, dst_ip: dst_endpoint.ip, domain: query.hostname}
+
+  - <<: *response
+    when: {field: host_addr.0, exists: true}
+    map:
+      <<: *dns
+      rcode: {from: reply_code}
+
+  - <<: *response
+    when: [{field: hostname.0, exists: true}, {field: reply_code.0, exists: false}]
+    map:
+      <<: *dns
+      answers.0.rdata: {from: hostname.0}
+      rcode: {from: reply_code}
+
+  - <<: *response
+    when: {field: hostname.0, exists: true}
+    map:
+      <<: *dns
+      answers.0.rdata: {from: hostname.0}
+
+  - <<: *response
+    when: {field: reply_code, exists: true}
+
+  - <<: *response
+    when: {field: transaction_id, exists: true}
+    activity: Query
+    observables: {<<: *dnsColumns, action: query.type}
+    map:
+      <<: *dns
+      query.hostname: {from: query.0}
+      query.type: {from: query_type.0}

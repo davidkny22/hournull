@@ -1,0 +1,149 @@
+{
+  "raw": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385F-C22A-43E0-BF4C-06F5698FFBD9}'/><EventID>3</EventID><Version>5</Version><Level>4</Level><Task>3</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2016-08-28T23:58:35.412204700Z'/><EventRecordID>288607</EventRecordID><Correlation/><Execution ProcessID='2572' ThreadID='3796'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>we4494srv.waynecorpinc.local</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='UtcTime'>2016-08-28 23:58:35.698</Data><Data Name='ProcessGuid'>{46C72849-5AFF-57A9-0000-00100E7C0100}</Data><Data Name='ProcessId'>1320</Data><Data Name='Image'>C:\\Windows\\System32\\dns.exe</Data><Data Name='User'>NT AUTHORITY\\SYSTEM</Data><Data Name='Protocol'>udp</Data><Data Name='Initiated'>false</Data><Data Name='SourceIsIpv6'>false</Data><Data Name='SourceIp'>192.168.250.20</Data><Data Name='SourceHostname'>we4494srv.waynecorpinc.local</Data><Data Name='SourcePort'>53</Data><Data Name='SourcePortName'>domain</Data><Data Name='DestinationIsIpv6'>false</Data><Data Name='DestinationIp'>192.168.250.70</Data><Data Name='DestinationHostname'></Data><Data Name='DestinationPort'>55187</Data><Data Name='DestinationPortName'></Data></EventData></Event>\n",
+  "sourcetype": "XmlWinEventLog:Microsoft-Windows-Sysmon/Operational",
+  "export": {
+    "time": "2016-08-28T17:58:35-06:00",
+    "host": "we4494srv",
+    "source": "WinEventLog:Microsoft-Windows-Sysmon/Operational"
+  },
+  "expected": {
+    "time": 1472428715412,
+    "class_uid": 4001,
+    "category_uid": 4,
+    "activity_id": 1,
+    "type_uid": 400101,
+    "severity_id": 0,
+    "device": {
+      "name": "we4494srv.waynecorpinc.local",
+      "hostname": "we4494srv",
+      "type_id": 0
+    },
+    "metadata": {
+      "log_source": "we4494srv",
+      "log_name": "WinEventLog:Microsoft-Windows-Sysmon/Operational",
+      "event_code": "3",
+      "original_event_uid": "288607",
+      "log_level": "4",
+      "log_provider": "Microsoft-Windows-Sysmon",
+      "version": "1.10.0",
+      "original_time": "2016-08-28T23:58:35.412204700Z",
+      "product": {
+        "name": "sysmon"
+      },
+      "profiles": [
+        "host"
+      ]
+    },
+    "actor": {
+      "process": {
+        "pid": 1320,
+        "path": "C:\\Windows\\System32\\dns.exe",
+        "uid": "{46C72849-5AFF-57A9-0000-00100E7C0100}"
+      },
+      "user": {
+        "name": "SYSTEM",
+        "domain": "NT AUTHORITY"
+      }
+    },
+    "src_endpoint": {
+      "ip": "192.168.250.20",
+      "hostname": "we4494srv.waynecorpinc.local",
+      "port": 53
+    },
+    "dst_endpoint": {
+      "ip": "192.168.250.70",
+      "port": 55187
+    },
+    "connection_info": {
+      "direction_id": 0,
+      "protocol_name": "udp"
+    },
+    "unmapped": {
+      "f1": {
+        "name": "System.Provider.Guid",
+        "value": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+      },
+      "f2": {
+        "name": "System.Version",
+        "value": "5"
+      },
+      "f3": {
+        "name": "System.Task",
+        "value": "3"
+      },
+      "f4": {
+        "name": "System.Opcode",
+        "value": "0"
+      },
+      "f5": {
+        "name": "System.Keywords",
+        "value": "0x8000000000000000"
+      },
+      "f6": {
+        "name": "System.Execution.ProcessID",
+        "value": "2572"
+      },
+      "f7": {
+        "name": "System.Execution.ThreadID",
+        "value": "3796"
+      },
+      "f8": {
+        "name": "System.Channel",
+        "value": "Microsoft-Windows-Sysmon/Operational"
+      },
+      "f9": {
+        "name": "System.Security.UserID",
+        "value": "S-1-5-18"
+      },
+      "f10": {
+        "name": "EventData.UtcTime",
+        "value": "2016-08-28 23:58:35.698"
+      },
+      "f11": {
+        "name": "EventData.Initiated",
+        "value": "false"
+      },
+      "f12": {
+        "name": "EventData.SourceIsIpv6",
+        "value": "false"
+      },
+      "f13": {
+        "name": "EventData.SourcePortName",
+        "value": "domain"
+      },
+      "f14": {
+        "name": "EventData.DestinationIsIpv6",
+        "value": "false"
+      }
+    }
+  },
+  "columns": {
+    "host": "we4494srv",
+    "action": "3",
+    "process": "C:\\Windows\\System32\\dns.exe",
+    "user": "system",
+    "src_ip": "192.168.250.20",
+    "dst_ip": "192.168.250.70"
+  },
+  "observed": {
+    "host": "device.hostname",
+    "action": "metadata.event_code",
+    "process": "actor.process.path",
+    "user": "actor.user.name",
+    "src_ip": "src_endpoint.ip",
+    "dst_ip": "dst_endpoint.ip"
+  },
+  "flags": [
+    "metadata.log_provider",
+    "actor.process.path",
+    "src_endpoint.hostname",
+    "actor.user.name",
+    "actor.user.domain",
+    "metadata.log_source",
+    "metadata.log_name",
+    "device.name",
+    "device.hostname",
+    "connection_info.protocol_name",
+    "unmapped"
+  ]
+}

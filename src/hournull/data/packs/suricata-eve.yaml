@@ -1,0 +1,318 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+pack: suricata-eve
+version: 1
+ocsf_version: "1.10.0"
+unmapped: keep
+match:
+  splunk_sourcetype: [suricata]
+  native: {json_has_field: event_type}
+routes:
+  - when: [{field: event_type, equals: dns}, {field: dns.type, equals: query}]
+    class: dns_activity
+    activity: Query
+    map: &query
+      time: &time {from: timestamp, parse: iso8601}
+      metadata.loggers.0.name: &sensor {from: export.host}
+      metadata.log_name: &source {from: export.source}
+      src_endpoint.ip: &src {from: src_ip}
+      dst_endpoint.ip: &dst {from: dest_ip}
+      src_endpoint.port: &sport {from: src_port}
+      dst_endpoint.port: &dport {from: dest_port}
+      transaction_id: {from: dns.id}
+      query.hostname: {from: dns.rrname}
+      query.type: {from: dns.rrtype}
+    flagged: [query.hostname, query.type]
+    observables:
+      <<: &dns {src_ip: src_endpoint.ip, dst_ip: dst_endpoint.ip, domain: query.hostname}
+      action: query.type
+
+  - &request
+    when: [{field: event_type, equals: dns}, {field: dns.type, equals: request}]
+    class: dns_activity
+    activity: Query
+    map: &questions
+      <<: *query
+      query.hostname: {from: dns.queries.0.rrname}
+      query.type: {from: dns.queries.0.rrtype}
+    flagged: [query.hostname, query.type]
+    observables: {<<: *dns, action: query.type}
+
+  # DNS over HTTPS responses keep the client's address first.
+  - &https_reply
+    <<: *request
+    when: [&dns_event {field: event_type, equals: dns}, &response_type {field: dns.type, equals: response}, {field: http, exists: true}]
+    activity: Response
+    map: &flow_response
+      <<: *questions
+      rcode: {from: dns.rcode}
+      # Use the same answer limit as Stream. Keep the rest under unmapped.
+      answers.0.rdata: {from: dns.answers.0.rdata}
+      answers.0.type: {from: dns.answers.0.rrtype}
+      answers.0.ttl: {from: dns.answers.0.ttl}
+      answers.0.hostname: {from: dns.answers.0.rrname}
+      answers.1.rdata: {from: dns.answers.1.rdata}
+      answers.1.type: {from: dns.answers.1.rrtype}
+      answers.1.ttl: {from: dns.answers.1.ttl}
+      answers.1.hostname: {from: dns.answers.1.rrname}
+      answers.2.rdata: {from: dns.answers.2.rdata}
+      answers.2.type: {from: dns.answers.2.rrtype}
+      answers.2.ttl: {from: dns.answers.2.ttl}
+      answers.2.hostname: {from: dns.answers.2.rrname}
+      answers.3.rdata: {from: dns.answers.3.rdata}
+      answers.3.type: {from: dns.answers.3.rrtype}
+      answers.3.ttl: {from: dns.answers.3.ttl}
+      answers.3.hostname: {from: dns.answers.3.rrname}
+      answers.4.rdata: {from: dns.answers.4.rdata}
+      answers.4.type: {from: dns.answers.4.rrtype}
+      answers.4.ttl: {from: dns.answers.4.ttl}
+      answers.4.hostname: {from: dns.answers.4.rrname}
+      answers.5.rdata: {from: dns.answers.5.rdata}
+      answers.5.type: {from: dns.answers.5.rrtype}
+      answers.5.ttl: {from: dns.answers.5.ttl}
+      answers.5.hostname: {from: dns.answers.5.rrname}
+      answers.6.rdata: {from: dns.answers.6.rdata}
+      answers.6.type: {from: dns.answers.6.rrtype}
+      answers.6.ttl: {from: dns.answers.6.ttl}
+      answers.6.hostname: {from: dns.answers.6.rrname}
+      answers.7.rdata: {from: dns.answers.7.rdata}
+      answers.7.type: {from: dns.answers.7.rrtype}
+      answers.7.ttl: {from: dns.answers.7.ttl}
+      answers.7.hostname: {from: dns.answers.7.rrname}
+      answers.8.rdata: {from: dns.answers.8.rdata}
+      answers.8.type: {from: dns.answers.8.rrtype}
+      answers.8.ttl: {from: dns.answers.8.ttl}
+      answers.8.hostname: {from: dns.answers.8.rrname}
+      answers.9.rdata: {from: dns.answers.9.rdata}
+      answers.9.type: {from: dns.answers.9.rrtype}
+      answers.9.ttl: {from: dns.answers.9.ttl}
+      answers.9.hostname: {from: dns.answers.9.rrname}
+      answers.10.rdata: {from: dns.answers.10.rdata}
+      answers.10.type: {from: dns.answers.10.rrtype}
+      answers.10.ttl: {from: dns.answers.10.ttl}
+      answers.10.hostname: {from: dns.answers.10.rrname}
+      answers.11.rdata: {from: dns.answers.11.rdata}
+      answers.11.type: {from: dns.answers.11.rrtype}
+      answers.11.ttl: {from: dns.answers.11.ttl}
+      answers.11.hostname: {from: dns.answers.11.rrname}
+      answers.12.rdata: {from: dns.answers.12.rdata}
+      answers.12.type: {from: dns.answers.12.rrtype}
+      answers.12.ttl: {from: dns.answers.12.ttl}
+      answers.12.hostname: {from: dns.answers.12.rrname}
+      answers.13.rdata: {from: dns.answers.13.rdata}
+      answers.13.type: {from: dns.answers.13.rrtype}
+      answers.13.ttl: {from: dns.answers.13.ttl}
+      answers.13.hostname: {from: dns.answers.13.rrname}
+      answers.14.rdata: {from: dns.answers.14.rdata}
+      answers.14.type: {from: dns.answers.14.rrtype}
+      answers.14.ttl: {from: dns.answers.14.ttl}
+      answers.14.hostname: {from: dns.answers.14.rrname}
+      answers.15.rdata: {from: dns.answers.15.rdata}
+      answers.15.type: {from: dns.answers.15.rrtype}
+      answers.15.ttl: {from: dns.answers.15.ttl}
+      answers.15.hostname: {from: dns.answers.15.rrname}
+    flagged: [query.hostname, query.type, answers, rcode]
+    observables: *dns
+
+  - <<: *https_reply
+    when: [*dns_event, *response_type]
+    map: &response
+      <<: *flow_response
+      src_endpoint.ip: *dst
+      dst_endpoint.ip: *src
+      src_endpoint.port: *dport
+      dst_endpoint.port: *sport
+
+  # Older sensors put the server first. Identify those replies by the source port.
+  - &reply
+    when: [*dns_event, &answer {field: dns.type, equals: answer}, &server {field: src_port, equals: 53}, &single {field: dns.rdata, exists: true}]
+    class: dns_activity
+    activity: Response
+    map: &single_reply
+      <<: *query
+      src_endpoint.ip: *dst
+      dst_endpoint.ip: *src
+      src_endpoint.port: *dport
+      dst_endpoint.port: *sport
+      query.type: {value: null}
+      rcode: {from: dns.rcode}
+      answers.0.rdata: {from: dns.rdata}
+      answers.0.type: {from: dns.rrtype}
+      answers.0.ttl: {from: dns.ttl}
+    flagged: [query.hostname, answers, rcode]
+    observables: *dns
+
+  - &empty_reply
+    <<: *reply
+    when: [*dns_event, *answer, *server, {field: dns.answers, exists: false}]
+    map:
+      <<: *query
+      src_endpoint.ip: *dst
+      dst_endpoint.ip: *src
+      src_endpoint.port: *dport
+      dst_endpoint.port: *sport
+      rcode: {from: dns.rcode}
+    flagged: [query.hostname, query.type, rcode]
+
+  - <<: *reply
+    when: [*dns_event, *answer, *single]
+    map:
+      <<: *single_reply
+      src_endpoint.ip: *src
+      dst_endpoint.ip: *dst
+      src_endpoint.port: *sport
+      dst_endpoint.port: *dport
+
+  - <<: *empty_reply
+    when: [*dns_event, *answer, {field: dns.answers, exists: false}]
+    map:
+      <<: *query
+      rcode: {from: dns.rcode}
+
+  - &answers
+    <<: *reply
+    when: [*dns_event, *answer, *server]
+    map: &answer_map
+      <<: *response
+      query.hostname: {from: dns.rrname}
+      query.type: {from: dns.rrtype}
+    flagged: [query.hostname, query.type, answers, rcode]
+
+  - <<: *answers
+    when: [*dns_event, *answer]
+    map:
+      <<: *answer_map
+      src_endpoint.ip: *src
+      dst_endpoint.ip: *dst
+      src_endpoint.port: *sport
+      dst_endpoint.port: *dport
+
+  - &web
+    when: [{field: event_type, equals: http}, {field: http.hostname, exists: true}, {field: http.url, prefix: "/"}]
+    class: http_activity
+    activity: {from: http.http_method}
+    map: &http
+      time: *time
+      metadata.loggers.0.name: *sensor
+      metadata.log_name: *source
+      src_endpoint.ip: *src
+      dst_endpoint.ip: *dst
+      src_endpoint.port: *sport
+      dst_endpoint.port: *dport
+      http_request.url.hostname: {from: http.hostname, transform: [url_host]}
+      http_request.url.port: {from: http.hostname, transform: [url_port]}
+      http_request.url.url_string: {template: 'http://{http.hostname}{http.url}'}
+      http_request.url.path: {from: http.url, transform: [{split: '?'}, {index: 0}]}
+      http_request.http_method: {from: http.http_method}
+      http_request.user_agent: {from: http.http_user_agent}
+      http_request.referrer: {from: http.http_refer}
+      http_response.code: {from: http.status}
+      status_id: {from: http.status, transform: [{map_values: {
+        100: null, 101: null, 102: null, 103: null,
+        200: 1, 201: 1, 202: 1, 203: 1, 204: 1, 205: 1, 206: 1, 207: 1, 208: 1, 226: 1,
+        300: null, 301: null, 302: null, 303: null, 304: null, 305: null, 306: null, 307: null, 308: null,
+        400: 2, 401: 2, 402: 2, 403: 2, 404: 2, 405: 2, 406: 2, 407: 2, 408: 2, 409: 2,
+        410: 2, 411: 2, 412: 2, 413: 2, 414: 2, 415: 2, 416: 2, 417: 2, 418: 2,
+        421: 2, 422: 2, 423: 2, 424: 2, 425: 2, 426: 2, 428: 2, 429: 2, 431: 2, 451: 2,
+        500: 2, 501: 2, 502: 2, 503: 2, 504: 2, 505: 2, 506: 2, 507: 2, 508: 2, 510: 2, 511: 2
+      }}]}
+    flagged: [http_request.user_agent, http_request.url, http_request.referrer, http_request.http_method, file]
+    observables: {src_ip: src_endpoint.ip, dst_ip: dst_endpoint.ip, domain: http_request.url.hostname, url: http_request.url.url_string, action: http_request.http_method}
+
+  - <<: *web
+    when: [{field: event_type, equals: http}, {field: http.url, exists: true}]
+    map: &path
+      <<: *http
+      http_request.url.url_string: {from: http.url}
+
+  - <<: *web
+    when: {field: event_type, equals: http}
+    map:
+      <<: *path
+      http_request.url.url_string: {template: 'http://{http.hostname}'}
+
+  - <<: *web
+    when: [{field: event_type, equals: fileinfo}, {field: http.hostname, exists: true}, {field: http.url, prefix: "/"}]
+    map: &download
+      <<: *http
+      file.name: {from: fileinfo.filename}
+      file.type_id: {value: 1}
+      file.size: {from: fileinfo.size}
+
+  - <<: *web
+    when: [{field: event_type, equals: fileinfo}, {field: http.url, exists: true}]
+    map:
+      <<: *download
+      http_request.url.url_string: {from: http.url}
+
+  - <<: *web
+    when: [{field: event_type, equals: fileinfo}, {field: http.hostname, exists: true}]
+    map:
+      <<: *download
+      http_request.url.url_string: {template: 'http://{http.hostname}'}
+
+  - &traffic
+    when: [{field: event_type, in: [tls, flow, fileinfo]}, {field: tls.version, exists: true}]
+    class: network_activity
+    activity: Traffic
+    map: &traffic_map
+      time: *time
+      metadata.loggers.0.name: *sensor
+      metadata.log_name: *source
+      src_endpoint.ip: *src
+      dst_endpoint.ip: *dst
+      src_endpoint.port: *sport
+      dst_endpoint.port: *dport
+      connection_info.direction_id: {value: 0}
+      connection_info.protocol_name: {from: proto}
+      app_protocol_name: {from: app_proto}
+      tls.sni: {from: tls.sni}
+      tls.version: {from: tls.version}
+      traffic.bytes_in: {from: flow.bytes_toclient}
+      traffic.bytes_out: {from: flow.bytes_toserver}
+      traffic.packets_in: {from: flow.pkts_toclient}
+      traffic.packets_out: {from: flow.pkts_toserver}
+      start_time: {from: flow.start, parse: iso8601}
+      end_time: {from: flow.end, parse: iso8601}
+    trusted: [connection_info.protocol_name, app_protocol_name]
+    flagged: [tls]
+    observables: {src_ip: src_endpoint.ip, dst_ip: dst_endpoint.ip, domain: tls.sni}
+
+  - <<: *traffic
+    when: {field: event_type, in: [tls, flow, fileinfo]}
+    map:
+      <<: *traffic_map
+      tls.sni: {value: null}
+      tls.version: {value: null}
+
+  - when: {field: event_type, equals: alert}
+    class: detection_finding
+    activity: Create
+    map:
+      time: *time
+      metadata.loggers.0.name: *sensor
+      metadata.log_name: *source
+      finding_info.uid: {template: '{alert.signature_id}'}
+      finding_info.title: {from: alert.signature}
+      finding_info.desc: {from: alert.category}
+      action: {from: alert.action}
+      evidences.0.src_endpoint.ip: *src
+      evidences.0.dst_endpoint.ip: *dst
+      evidences.0.src_endpoint.port: *sport
+      evidences.0.dst_endpoint.port: *dport
+    trusted: [finding_info.uid, finding_info.title, finding_info.desc, action]
+    observables: {src_ip: evidences.0.src_endpoint.ip, dst_ip: evidences.0.dst_endpoint.ip, action: finding_info.title}
+
+  - <<: *traffic
+    when: {field: src_ip, exists: true}
+  - <<: *traffic
+    when: {field: dest_ip, exists: true}
+
+  - class: base_event
+    trusted: [metadata.event_code]
+    map:
+      time: *time
+      metadata.loggers.0.name: *sensor
+      metadata.log_name: *source
+      metadata.event_code: {from: event_type}

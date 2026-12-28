@@ -1,0 +1,75 @@
+{
+  "raw": "08/24/2016 11:27:34.896\nevent_status=\"(0)The operation completed successfully.\"\npid=824\nprocess_image=\"c:\\Windows\\System32\\svchost.exe\"\nregistry_type=\"SetValue\"\nkey_path=\"HKLM\\system\\controlset001\\control\\nsi\\{eb004a1c-9b1a-11d4-9123-0050047759bc}\\5\\de9d326d53dea2449438adfa04d9ee33\"\ndata_type=\"REG_BINARY\"\ndata=\"\"",
+  "sourcetype": "WinRegistry",
+  "export": {
+    "time": "2016-08-24T12:27:34-06:00",
+    "host": "we9041srv",
+    "source": "WinRegistry"
+  },
+  "expected": {
+    "time": 1472063254000,
+    "class_uid": 201002,
+    "category_uid": 1,
+    "activity_id": 2,
+    "type_uid": 20100202,
+    "severity_id": 0,
+    "device": {
+      "name": "we9041srv",
+      "hostname": "we9041srv",
+      "type_id": 0
+    },
+    "metadata": {
+      "log_name": "WinRegistry",
+      "version": "1.10.0",
+      "original_time": "2016-08-24T12:27:34-06:00",
+      "product": {
+        "name": "windows-registry"
+      },
+      "profiles": [],
+      "event_code": "SetValue"
+    },
+    "actor": {
+      "process": {
+        "pid": 824,
+        "path": "c:\\Windows\\System32\\svchost.exe"
+      }
+    },
+    "status_id": 1,
+    "status_detail": "(0)The operation completed successfully.",
+    "reg_value": {
+      "path": "HKLM\\system\\controlset001\\control\\nsi\\{eb004a1c-9b1a-11d4-9123-0050047759bc}\\5\\de9d326d53dea2449438adfa04d9ee33",
+      "name": "de9d326d53dea2449438adfa04d9ee33",
+      "type": "REG_BINARY",
+      "data": ""
+    },
+    "unmapped": {
+      "f1": {
+        "name": "text",
+        "value": "08/24/2016 11:27:34.896"
+      }
+    }
+  },
+  "columns": {
+    "host": "we9041srv",
+    "process": "c:\\Windows\\System32\\svchost.exe",
+    "action": "SetValue"
+  },
+  "observed": {
+    "host": "device.hostname",
+    "process": "actor.process.path",
+    "action": "metadata.event_code"
+  },
+  "flags": [
+    "reg_value.data",
+    "reg_value.path",
+    "reg_value.name",
+    "actor.process.path",
+    "metadata.event_code",
+    "device.name",
+    "device.hostname",
+    "metadata.log_name",
+    "status_detail",
+    "reg_value.type",
+    "unmapped"
+  ]
+}

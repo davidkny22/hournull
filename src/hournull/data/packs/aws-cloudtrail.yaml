@@ -1,0 +1,10 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+pack: aws-cloudtrail
+version: 1
+ocsf_version: "1.10.0"
+match:
+  native: {json_has_field: eventSource}
+converter: hournull.packs.cloudtrail:convert
+unmapped: keep

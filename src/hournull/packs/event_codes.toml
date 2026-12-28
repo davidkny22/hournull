@@ -1,0 +1,47 @@
+[authentication]
+4624 = "Logon"
+4625 = "Logon"
+4648 = "Logon"
+4634 = "Logoff"
+4647 = "Logoff"
+4768 = "Authentication Ticket"
+4769 = "Service Ticket Request"
+4770 = "Service Ticket Renew"
+4771 = "Preauth"
+4776 = "Logon"
+
+[account_change]
+4720 = "Create"
+4722 = "Enable"
+4723 = "Password Change"
+4724 = "Password Reset"
+4725 = "Disable"
+4726 = "Delete"
+4740 = "Lock"
+4767 = "Unlock"
+
+[process_activity]
+4688 = "Launch"
+4689 = "Terminate"
+
+[network_activity]
+5156 = "Open"
+5157 = "Refuse"
+
+[windows_service_activity]
+7040 = "Reconfigure"
+7045 = "Create"
+
+[sections]
+4624 = "New Logon"
+4625 = "Account For Which Logon Failed"
+4648 = "Account Whose Credentials Were Used"
+4634 = "Subject"
+4647 = "Subject"
+4776 = ""
+4720 = "New Account"
+4740 = "Account That Was Locked Out"
+4768 = "Account Information"
+4769 = "Account Information"
+4770 = "Account Information"
+4771 = "Account Information"

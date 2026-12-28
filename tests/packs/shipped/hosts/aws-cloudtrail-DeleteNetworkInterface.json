@@ -1,0 +1,175 @@
+{
+  "raw": {
+    "eventVersion": "1.08",
+    "userIdentity": {
+      "type": "AssumedRole",
+      "principalId": "AROATFQR7NSCRR66DMFTC:SLRManagement",
+      "arn": "arn:aws:sts::123837392027:assumed-role/AWSServiceRoleForRDS/SLRManagement",
+      "accountId": "123837392027",
+      "sessionContext": {
+        "sessionIssuer": {
+          "type": "Role",
+          "principalId": "AROATFQR7NSCRR66DMFTC",
+          "arn": "arn:aws:iam::123837392027:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS",
+          "accountId": "123837392027",
+          "userName": "AWSServiceRoleForRDS"
+        },
+        "webIdFederationData": {},
+        "attributes": {
+          "creationDate": "2023-07-10T12:32:00Z",
+          "mfaAuthenticated": "false"
+        }
+      },
+      "invokedBy": "rds.amazonaws.com"
+    },
+    "eventTime": "2023-07-10T12:32:01Z",
+    "eventSource": "ec2.amazonaws.com",
+    "eventName": "DeleteNetworkInterface",
+    "awsRegion": "us-east-1",
+    "sourceIPAddress": "rds.amazonaws.com",
+    "userAgent": "rds.amazonaws.com",
+    "requestParameters": {
+      "networkInterfaceId": "eni-0938d805949b4e134"
+    },
+    "responseElements": {
+      "requestId": "6376c203-ce09-4a01-a25d-069e31d32f6e",
+      "_return": true
+    },
+    "requestID": "6376c203-ce09-4a01-a25d-069e31d32f6e",
+    "eventID": "8e7c424e-ba89-4259-a302-ebc251a1d79c",
+    "readOnly": false,
+    "eventType": "AwsApiCall",
+    "managementEvent": true,
+    "recipientAccountId": "123837392027",
+    "eventCategory": "Management"
+  },
+  "sourcetype": null,
+  "export": null,
+  "expected": {
+    "time": 1688992321000,
+    "class_uid": 6003,
+    "category_uid": 6,
+    "activity_id": 4,
+    "type_uid": 600304,
+    "severity_id": 0,
+    "metadata": {
+      "uid": "8e7c424e-ba89-4259-a302-ebc251a1d79c",
+      "log_version": "1.08",
+      "version": "1.10.0",
+      "original_time": "2023-07-10T12:32:01Z",
+      "product": {
+        "name": "aws-cloudtrail"
+      },
+      "profiles": [
+        "cloud"
+      ]
+    },
+    "cloud": {
+      "provider": "AWS",
+      "region": "us-east-1",
+      "account": {
+        "uid": "123837392027"
+      }
+    },
+    "http_request": {
+      "user_agent": "rds.amazonaws.com"
+    },
+    "src_endpoint": {
+      "ip": "rds.amazonaws.com"
+    },
+    "api": {
+      "operation": "DeleteNetworkInterface",
+      "service": {
+        "name": "ec2.amazonaws.com"
+      },
+      "request": {
+        "uid": "6376c203-ce09-4a01-a25d-069e31d32f6e",
+        "data": "{\"networkInterfaceId\":\"eni-0938d805949b4e134\"}"
+      },
+      "response": {
+        "data": "{\"requestId\":\"6376c203-ce09-4a01-a25d-069e31d32f6e\",\"_return\":true}"
+      }
+    },
+    "actor": {
+      "invoked_by": "rds.amazonaws.com",
+      "session": {
+        "uid": "AROATFQR7NSCRR66DMFTC:SLRManagement"
+      },
+      "iam_role": {
+        "name": "AWSServiceRoleForRDS",
+        "uid": "arn:aws:iam::123837392027:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS"
+      },
+      "user": {
+        "name": "SLRManagement",
+        "uid": "AROATFQR7NSCRR66DMFTC:SLRManagement",
+        "uid_alt": "arn:aws:sts::123837392027:assumed-role/AWSServiceRoleForRDS/SLRManagement",
+        "type": "AssumedRole",
+        "account": {
+          "uid": "123837392027"
+        }
+      }
+    },
+    "status_id": 1,
+    "unmapped": {
+      "f1": {
+        "name": "userIdentity.sessionContext.sessionIssuer.type",
+        "value": "Role"
+      },
+      "f2": {
+        "name": "userIdentity.sessionContext.sessionIssuer.principalId",
+        "value": "AROATFQR7NSCRR66DMFTC"
+      },
+      "f3": {
+        "name": "userIdentity.sessionContext.sessionIssuer.accountId",
+        "value": "123837392027"
+      },
+      "f4": {
+        "name": "userIdentity.sessionContext.webIdFederationData",
+        "value": "{}"
+      },
+      "f5": {
+        "name": "userIdentity.sessionContext.attributes",
+        "value": "{\"creationDate\":\"2023-07-10T12:32:00Z\",\"mfaAuthenticated\":\"false\"}"
+      },
+      "f6": {
+        "name": "readOnly",
+        "value": false
+      },
+      "f7": {
+        "name": "eventType",
+        "value": "AwsApiCall"
+      },
+      "f8": {
+        "name": "managementEvent",
+        "value": true
+      },
+      "f9": {
+        "name": "eventCategory",
+        "value": "Management"
+      }
+    }
+  },
+  "columns": {
+    "action": "DeleteNetworkInterface",
+    "user": "slrmanagement"
+  },
+  "observed": {
+    "action": "api.operation",
+    "user": "actor.user.name"
+  },
+  "flags": [
+    "http_request.user_agent",
+    "api.request.uid",
+    "api.request.data",
+    "api.response.data",
+    "actor.invoked_by",
+    "actor.iam_role.name",
+    "actor.iam_role.uid",
+    "actor.user.name",
+    "actor.session.uid",
+    "actor.user.uid",
+    "actor.user.uid_alt",
+    "src_endpoint.ip",
+    "unmapped"
+  ]
+}

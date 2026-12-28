@@ -1,0 +1,100 @@
+{
+  "raw": "08/28/2016 23:59:00 PM\nLogName=Security\nSourceName=Microsoft Windows security auditing.\nEventCode=4689\nEventType=0\nType=Information\nComputerName=we5214srv.waynecorpinc.local\nTaskCategory=Process Termination\nOpCode=Info\nRecordNumber=514820\nKeywords=Audit Success\nMessage=A process has exited.\n\nSubject:\n\tSecurity ID:\t\tNT AUTHORITY\\SYSTEM\n\tAccount Name:\t\twe5214srv$\n\tAccount Domain:\t\tWAYNECORPINC\n\tLogon ID:\t\t0x3E7\n\nProcess Information:\n\tProcess ID:\t0x101c\n\tProcess Name:\tC:\\Program Files\\SplunkUniversalForwarder\\bin\\splunk-admon.exe\n\tExit Status:\t0x1\n",
+  "sourcetype": "WinEventLog:Security",
+  "export": {
+    "time": "2016-08-28T17:59:00-06:00",
+    "host": "we5214srv",
+    "source": "WinEventLog:Security"
+  },
+  "expected": {
+    "time": 1472428740000,
+    "class_uid": 1007,
+    "category_uid": 1,
+    "activity_id": 2,
+    "type_uid": 100702,
+    "severity_id": 0,
+    "message": "A process has exited.\n\nSubject:\n\tSecurity ID:\t\tNT AUTHORITY\\SYSTEM\n\tAccount Name:\t\twe5214srv$\n\tAccount Domain:\t\tWAYNECORPINC\n\tLogon ID:\t\t0x3E7\n\nProcess Information:\n\tProcess ID:\t0x101c\n\tProcess Name:\tC:\\Program Files\\SplunkUniversalForwarder\\bin\\splunk-admon.exe\n\tExit Status:\t0x1\n",
+    "device": {
+      "name": "we5214srv.waynecorpinc.local",
+      "hostname": "we5214srv",
+      "type_id": 0
+    },
+    "metadata": {
+      "log_source": "we5214srv",
+      "log_name": "WinEventLog:Security",
+      "event_code": "4689",
+      "original_event_uid": "514820",
+      "log_level": "Information",
+      "log_provider": "Microsoft Windows security auditing.",
+      "version": "1.10.0",
+      "original_time": "2016-08-28T17:59:00-06:00",
+      "product": {
+        "name": "windows-events"
+      },
+      "profiles": []
+    },
+    "status_id": 1,
+    "actor": {
+      "user": {
+        "name": "we5214srv$",
+        "domain": "WAYNECORPINC"
+      }
+    },
+    "process": {
+      "pid": 4124,
+      "path": "C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunk-admon.exe"
+    },
+    "exit_code": 1,
+    "unmapped": {
+      "f1": {
+        "name": "LocalTime",
+        "value": "08/28/2016 23:59:00 PM"
+      },
+      "f2": {
+        "name": "LogName",
+        "value": "Security"
+      },
+      "f3": {
+        "name": "EventType",
+        "value": "0"
+      },
+      "f4": {
+        "name": "TaskCategory",
+        "value": "Process Termination"
+      },
+      "f5": {
+        "name": "OpCode",
+        "value": "Info"
+      },
+      "f6": {
+        "name": "Keywords",
+        "value": "Audit Success"
+      }
+    }
+  },
+  "columns": {
+    "host": "we5214srv",
+    "action": "4689",
+    "user": "we5214srv$",
+    "process": "C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunk-admon.exe"
+  },
+  "observed": {
+    "host": "device.hostname",
+    "action": "metadata.event_code",
+    "user": "actor.user.name",
+    "process": "process.path"
+  },
+  "flags": [
+    "message",
+    "actor.user.name",
+    "actor.user.domain",
+    "process.path",
+    "metadata.log_provider",
+    "metadata.log_source",
+    "metadata.log_name",
+    "device.name",
+    "device.hostname",
+    "metadata.log_level",
+    "unmapped"
+  ]
+}

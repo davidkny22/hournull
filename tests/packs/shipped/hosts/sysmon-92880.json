@@ -1,0 +1,158 @@
+{
+  "raw": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385F-C22A-43E0-BF4C-06F5698FFBD9}'/><EventID>1</EventID><Version>5</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2016-08-24T18:17:31.290199600Z'/><EventRecordID>444250</EventRecordID><Correlation/><Execution ProcessID='1216' ThreadID='1768'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>we8105desk.waynecorpinc.local</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='UtcTime'>2016-08-24 18:17:31.290</Data><Data Name='ProcessGuid'>{0F2D76F0-E4BB-57BD-0000-001004D1AC00}</Data><Data Name='ProcessId'>3776</Data><Data Name='Image'>C:\\Windows\\Microsoft.NET\\Framework64\\v2.0.50727\\cvtres.exe</Data><Data Name='CommandLine'>C:\\Windows\\Microsoft.NET\\Framework64\\v2.0.50727\\cvtres.exe /NOLOGO /READONLY /MACHINE:IX86 \"/OUT:C:\\Users\\BOBSMI~1.WAY\\AppData\\Local\\Temp\\RES936C.tmp\" \"c:\\Users\\bob.smith.WAYNECORPINC\\AppData\\Local\\Temp\\CSC936B.tmp\"</Data><Data Name='CurrentDirectory'>C:\\Windows\\TEMP\\SDIAG_f3a7392a-c80a-400a-9402-2707868b8d84\\</Data><Data Name='User'>WAYNECORPINC\\bob.smith</Data><Data Name='LogonGuid'>{0F2D76F0-C612-57BD-0000-0020BAF70600}</Data><Data Name='LogonId'>0x6f7ba</Data><Data Name='TerminalSessionId'>1</Data><Data Name='IntegrityLevel'>High</Data><Data Name='Hashes'>SHA1=46F879FD7B8919ED3B383376AE4408F7AC9CF9A4,MD5=449F7C92A14B7F50B898FC67202A326C,SHA256=0300CA237CF2D7D4A415612A68AB9BBDF3226FA6A055CED19E13DF862EC4FB98,IMPHASH=4FEAD33E2621D7E274C1CD37535F5A00</Data><Data Name='ParentProcessGuid'>{0F2D76F0-E4BB-57BD-0000-001003C7AC00}</Data><Data Name='ParentProcessId'>808</Data><Data Name='ParentImage'>C:\\Windows\\Microsoft.NET\\Framework64\\v2.0.50727\\csc.exe</Data><Data Name='ParentCommandLine'>\"C:\\Windows\\Microsoft.NET\\Framework64\\v2.0.50727\\csc.exe\" /noconfig /fullpaths @\"C:\\Users\\bob.smith.WAYNECORPINC\\AppData\\Local\\Temp\\skj1oiou.cmdline\"</Data></EventData></Event>",
+  "sourcetype": "XmlWinEventLog:Microsoft-Windows-Sysmon/Operational",
+  "export": {
+    "time": "2016-08-24T12:17:31-06:00",
+    "host": "we8105desk",
+    "source": "WinEventLog:Microsoft-Windows-Sysmon/Operational"
+  },
+  "expected": {
+    "time": 1472062651290,
+    "class_uid": 1007,
+    "category_uid": 1,
+    "activity_id": 1,
+    "type_uid": 100701,
+    "severity_id": 0,
+    "device": {
+      "name": "we8105desk.waynecorpinc.local",
+      "hostname": "we8105desk",
+      "type_id": 0
+    },
+    "metadata": {
+      "log_source": "we8105desk",
+      "log_name": "WinEventLog:Microsoft-Windows-Sysmon/Operational",
+      "event_code": "1",
+      "original_event_uid": "444250",
+      "log_level": "4",
+      "log_provider": "Microsoft-Windows-Sysmon",
+      "version": "1.10.0",
+      "original_time": "2016-08-24T18:17:31.290199600Z",
+      "product": {
+        "name": "sysmon"
+      },
+      "profiles": []
+    },
+    "actor": {
+      "user": {
+        "domain": "WAYNECORPINC",
+        "name": "bob.smith"
+      },
+      "session": {
+        "uid": "0x6f7ba"
+      },
+      "process": {
+        "pid": 808,
+        "path": "C:\\Windows\\Microsoft.NET\\Framework64\\v2.0.50727\\csc.exe",
+        "uid": "{0F2D76F0-E4BB-57BD-0000-001003C7AC00}",
+        "cmd_line": "\"C:\\Windows\\Microsoft.NET\\Framework64\\v2.0.50727\\csc.exe\" /noconfig /fullpaths @\"C:\\Users\\bob.smith.WAYNECORPINC\\AppData\\Local\\Temp\\skj1oiou.cmdline\""
+      }
+    },
+    "process": {
+      "pid": 3776,
+      "path": "C:\\Windows\\Microsoft.NET\\Framework64\\v2.0.50727\\cvtres.exe",
+      "uid": "{0F2D76F0-E4BB-57BD-0000-001004D1AC00}",
+      "cmd_line": "C:\\Windows\\Microsoft.NET\\Framework64\\v2.0.50727\\cvtres.exe /NOLOGO /READONLY /MACHINE:IX86 \"/OUT:C:\\Users\\BOBSMI~1.WAY\\AppData\\Local\\Temp\\RES936C.tmp\" \"c:\\Users\\bob.smith.WAYNECORPINC\\AppData\\Local\\Temp\\CSC936B.tmp\"",
+      "working_directory": "C:\\Windows\\TEMP\\SDIAG_f3a7392a-c80a-400a-9402-2707868b8d84\\",
+      "integrity": "High",
+      "file": {
+        "type_id": 0,
+        "path": "C:\\Windows\\Microsoft.NET\\Framework64\\v2.0.50727\\cvtres.exe",
+        "name": "cvtres.exe",
+        "hashes": [
+          {
+            "algorithm_id": 3,
+            "value": "0300CA237CF2D7D4A415612A68AB9BBDF3226FA6A055CED19E13DF862EC4FB98"
+          }
+        ]
+      }
+    },
+    "unmapped": {
+      "f1": {
+        "name": "System.Provider.Guid",
+        "value": "{5770385F-C22A-43E0-BF4C-06F5698FFBD9}"
+      },
+      "f2": {
+        "name": "System.Version",
+        "value": "5"
+      },
+      "f3": {
+        "name": "System.Task",
+        "value": "1"
+      },
+      "f4": {
+        "name": "System.Opcode",
+        "value": "0"
+      },
+      "f5": {
+        "name": "System.Keywords",
+        "value": "0x8000000000000000"
+      },
+      "f6": {
+        "name": "System.Execution.ProcessID",
+        "value": "1216"
+      },
+      "f7": {
+        "name": "System.Execution.ThreadID",
+        "value": "1768"
+      },
+      "f8": {
+        "name": "System.Channel",
+        "value": "Microsoft-Windows-Sysmon/Operational"
+      },
+      "f9": {
+        "name": "System.Security.UserID",
+        "value": "S-1-5-18"
+      },
+      "f10": {
+        "name": "EventData.UtcTime",
+        "value": "2016-08-24 18:17:31.290"
+      },
+      "f11": {
+        "name": "EventData.LogonGuid",
+        "value": "{0F2D76F0-C612-57BD-0000-0020BAF70600}"
+      },
+      "f12": {
+        "name": "EventData.TerminalSessionId",
+        "value": "1"
+      },
+      "f13": {
+        "name": "EventData.Hashes",
+        "value": "SHA1=46F879FD7B8919ED3B383376AE4408F7AC9CF9A4,MD5=449F7C92A14B7F50B898FC67202A326C,SHA256=0300CA237CF2D7D4A415612A68AB9BBDF3226FA6A055CED19E13DF862EC4FB98,IMPHASH=4FEAD33E2621D7E274C1CD37535F5A00"
+      }
+    }
+  },
+  "columns": {
+    "host": "we8105desk",
+    "action": "1",
+    "process": "C:\\Windows\\Microsoft.NET\\Framework64\\v2.0.50727\\cvtres.exe",
+    "user": "bob.smith",
+    "file_hash": "0300ca237cf2d7d4a415612a68ab9bbdf3226fa6a055ced19e13df862ec4fb98"
+  },
+  "observed": {
+    "host": "device.hostname",
+    "action": "metadata.event_code",
+    "process": "process.path",
+    "user": "actor.user.name",
+    "file_hash": "process.file.hashes.0.value"
+  },
+  "flags": [
+    "metadata.log_provider",
+    "process.cmd_line",
+    "process.path",
+    "actor.process.cmd_line",
+    "actor.process.path",
+    "process.working_directory",
+    "process.file.path",
+    "process.file.name",
+    "process.file.hashes.0.value",
+    "actor.user.name",
+    "actor.user.domain",
+    "metadata.log_source",
+    "metadata.log_name",
+    "device.name",
+    "device.hostname",
+    "process.integrity",
+    "actor.session.uid",
+    "unmapped"
+  ]
+}

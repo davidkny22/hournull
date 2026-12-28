@@ -1,0 +1,103 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+pack: windows-registry
+version: 1
+ocsf_version: "1.10.0"
+match:
+  splunk_sourcetype: [WinRegistry]
+routes:
+  - &key
+    parse: kv
+    when: [&keyType {field: registry_type, in: [CreateKey, DeleteKey]}, {field: event_status, prefix: "(0)"}]
+    class: registry_key_activity
+    activity:
+      from: registry_type
+      transform: [{map_values: {CreateKey: Create, DeleteKey: Delete}}]
+    map: &keyFields
+      status_id: {value: 1}
+      time: &time {from: export.time, parse: iso8601}
+      device.name: &name {from: export.host}
+      device.hostname: &host {from: export.host, transform: [short_host]}
+      # The template gives 0 (Unknown) only when the export names a host.
+      device.type_id: &unknown {template: '0 {export.host}', transform: [{split: ' '}, {index: 0}, int]}
+      metadata.log_name: &source {from: export.source}
+      actor.process.pid: &pid {from: pid, transform: [int]}
+      actor.process.path: &image {from: process_image}
+      metadata.event_code: &operation {from: registry_type}
+      status_detail: &status {from: event_status}
+      reg_key.path: {from: key_path}
+    flagged: [reg_key.path, actor.process.path, metadata.event_code]
+    observables: &columns {process: actor.process.path, host: device.hostname, action: metadata.event_code}
+  - <<: *key
+    when: [*keyType, {field: event_status, exists: true}]
+    map:
+      <<: *keyFields
+      status_id: {value: 2}
+  - <<: *key
+    when: *keyType
+    map:
+      <<: *keyFields
+      status_id: {value: null}
+  - &value
+    parse: kv
+    when: [&valueType {field: registry_type, in: [SetValue, DeleteValue]}, {field: event_status, prefix: "(0)"}]
+    class: registry_value_activity
+    activity:
+      from: registry_type
+      transform: [{map_values: {SetValue: Set, DeleteValue: Delete}}]
+    map: &valueFields
+      status_id: {value: 1}
+      time: *time
+      device.name: *name
+      device.hostname: *host
+      device.type_id: *unknown
+      metadata.log_name: *source
+      actor.process.pid: *pid
+      actor.process.path: *image
+      status_detail: *status
+      metadata.event_code: *operation
+      reg_value.path: {from: key_path}
+      reg_value.name: {from: key_path, transform: [{split: '\'}, {index: -1}]}
+      reg_value.type: {from: data_type}
+      reg_value.data: {from: data}
+    flagged: [reg_value.data, reg_value.path, reg_value.name, actor.process.path, metadata.event_code]
+    observables: *columns
+  - <<: *value
+    when: [*valueType, {field: event_status, exists: true}]
+    map:
+      <<: *valueFields
+      status_id: {value: 2}
+  - <<: *value
+    when: *valueType
+    map:
+      <<: *valueFields
+      status_id: {value: null}
+  - &other
+    parse: kv
+    class: base_event
+    when: {field: event_status, prefix: "(0)"}
+    map: &otherFields
+      status_id: {value: 1}
+      time: *time
+      device.name: *name
+      device.hostname: *host
+      device.type_id: *unknown
+      metadata.log_name: *source
+      metadata.event_code: *operation
+      actor.process.pid: *pid
+      actor.process.path: *image
+      status_detail: *status
+    flagged: [actor.process.path, metadata.event_code]
+    observables: *columns
+  - <<: *other
+    when: {field: event_status, exists: true}
+    map:
+      <<: *otherFields
+      status_id: {value: 2}
+  - <<: *other
+    when: []
+    map:
+      <<: *otherFields
+      status_id: {value: null}
+unmapped: keep

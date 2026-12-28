@@ -1,0 +1,12 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+pack: windows-events
+version: 1
+ocsf_version: "1.10.0"
+match:
+  splunk_sourcetype: ["WinEventLog:System", "WinEventLog:Security", "WinEventLog:Application", "XmlWinEventLog:System", "XmlWinEventLog:Security", "XmlWinEventLog:Application"]
+  native:
+    line_matches: '(?is)^\s*(?:<\?xml[^>]*>\s*)?<(?:\w+:)?Event(?:\s|>)(?!.*?<(?:\w+:)?Provider\b[^>]*\bName\s*=\s*["'']Microsoft-Windows-Sysmon["''])'
+converter: hournull.packs.windows_events:convert
+unmapped: keep

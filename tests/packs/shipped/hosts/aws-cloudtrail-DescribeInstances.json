@@ -1,0 +1,194 @@
+{
+  "raw": {
+    "eventVersion": "1.08",
+    "userIdentity": {
+      "type": "AssumedRole",
+      "principalId": "AROATFQR7NSC3K2SEQDM2:MandoService2842426183934887787",
+      "arn": "arn:aws:sts::123837392027:assumed-role/AWSServiceRoleForAmazonInspector2/MandoService2842426183934887787",
+      "accountId": "123837392027",
+      "sessionContext": {
+        "sessionIssuer": {
+          "type": "Role",
+          "principalId": "AROATFQR7NSC3K2SEQDM2",
+          "arn": "arn:aws:iam::123837392027:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2",
+          "accountId": "123837392027",
+          "userName": "AWSServiceRoleForAmazonInspector2"
+        },
+        "webIdFederationData": {},
+        "attributes": {
+          "creationDate": "2023-07-10T11:55:24Z",
+          "mfaAuthenticated": "false"
+        }
+      },
+      "invokedBy": "inspector2.amazonaws.com"
+    },
+    "eventTime": "2023-07-10T11:55:24Z",
+    "eventSource": "ec2.amazonaws.com",
+    "eventName": "DescribeInstances",
+    "awsRegion": "us-east-1",
+    "sourceIPAddress": "inspector2.amazonaws.com",
+    "userAgent": "inspector2.amazonaws.com",
+    "requestParameters": {
+      "instancesSet": {
+        "items": [
+          {
+            "instanceId": "i-0dbc91f429e48eeed"
+          }
+        ]
+      },
+      "filterSet": {
+        "items": [
+          {
+            "name": "instance-state-name",
+            "valueSet": {
+              "items": [
+                {
+                  "value": "running"
+                },
+                {
+                  "value": "pending"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "responseElements": null,
+    "requestID": "c52b4d28-5084-4ecb-b1d3-6c8a2c469edf",
+    "eventID": "3bcc9d61-5936-429a-8b49-d5cb8e7b0e06",
+    "readOnly": true,
+    "eventType": "AwsApiCall",
+    "managementEvent": true,
+    "recipientAccountId": "123837392027",
+    "eventCategory": "Management"
+  },
+  "sourcetype": null,
+  "export": null,
+  "expected": {
+    "time": 1688990124000,
+    "class_uid": 6003,
+    "category_uid": 6,
+    "activity_id": 5,
+    "type_uid": 600305,
+    "severity_id": 0,
+    "metadata": {
+      "uid": "3bcc9d61-5936-429a-8b49-d5cb8e7b0e06",
+      "log_version": "1.08",
+      "version": "1.10.0",
+      "original_time": "2023-07-10T11:55:24Z",
+      "product": {
+        "name": "aws-cloudtrail"
+      },
+      "profiles": [
+        "cloud"
+      ]
+    },
+    "cloud": {
+      "provider": "AWS",
+      "region": "us-east-1",
+      "account": {
+        "uid": "123837392027"
+      }
+    },
+    "http_request": {
+      "user_agent": "inspector2.amazonaws.com"
+    },
+    "src_endpoint": {
+      "ip": "inspector2.amazonaws.com"
+    },
+    "api": {
+      "operation": "DescribeInstances",
+      "service": {
+        "name": "ec2.amazonaws.com"
+      },
+      "request": {
+        "uid": "c52b4d28-5084-4ecb-b1d3-6c8a2c469edf",
+        "data": "{\"instancesSet\":{\"items\":[{\"instanceId\":\"i-0dbc91f429e48eeed\"}]},\"filterSet\":{\"items\":[{\"name\":\"instance-state-name\",\"valueSet\":{\"items\":[{\"value\":\"running\"},{\"value\":\"pending\"}]}}]}}"
+      }
+    },
+    "actor": {
+      "invoked_by": "inspector2.amazonaws.com",
+      "session": {
+        "uid": "AROATFQR7NSC3K2SEQDM2:MandoService2842426183934887787"
+      },
+      "iam_role": {
+        "name": "AWSServiceRoleForAmazonInspector2",
+        "uid": "arn:aws:iam::123837392027:role/aws-service-role/inspector2.amazonaws.com/AWSServiceRoleForAmazonInspector2"
+      },
+      "user": {
+        "name": "MandoService2842426183934887787",
+        "uid": "AROATFQR7NSC3K2SEQDM2:MandoService2842426183934887787",
+        "uid_alt": "arn:aws:sts::123837392027:assumed-role/AWSServiceRoleForAmazonInspector2/MandoService2842426183934887787",
+        "type": "AssumedRole",
+        "account": {
+          "uid": "123837392027"
+        }
+      }
+    },
+    "unmapped": {
+      "f1": {
+        "name": "userIdentity.sessionContext.sessionIssuer.type",
+        "value": "Role"
+      },
+      "f2": {
+        "name": "userIdentity.sessionContext.sessionIssuer.principalId",
+        "value": "AROATFQR7NSC3K2SEQDM2"
+      },
+      "f3": {
+        "name": "userIdentity.sessionContext.sessionIssuer.accountId",
+        "value": "123837392027"
+      },
+      "f4": {
+        "name": "userIdentity.sessionContext.webIdFederationData",
+        "value": "{}"
+      },
+      "f5": {
+        "name": "userIdentity.sessionContext.attributes",
+        "value": "{\"creationDate\":\"2023-07-10T11:55:24Z\",\"mfaAuthenticated\":\"false\"}"
+      },
+      "f6": {
+        "name": "responseElements",
+        "value": null
+      },
+      "f7": {
+        "name": "readOnly",
+        "value": true
+      },
+      "f8": {
+        "name": "eventType",
+        "value": "AwsApiCall"
+      },
+      "f9": {
+        "name": "managementEvent",
+        "value": true
+      },
+      "f10": {
+        "name": "eventCategory",
+        "value": "Management"
+      }
+    }
+  },
+  "columns": {
+    "action": "DescribeInstances",
+    "user": "mandoservice2842426183934887787"
+  },
+  "observed": {
+    "action": "api.operation",
+    "user": "actor.user.name"
+  },
+  "flags": [
+    "http_request.user_agent",
+    "api.request.uid",
+    "api.request.data",
+    "actor.invoked_by",
+    "actor.iam_role.name",
+    "actor.iam_role.uid",
+    "actor.user.name",
+    "actor.session.uid",
+    "actor.user.uid",
+    "actor.user.uid_alt",
+    "src_endpoint.ip",
+    "unmapped"
+  ]
+}
