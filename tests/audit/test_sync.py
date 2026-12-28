@@ -1,0 +1,45 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+import errno
+import json
+import os
+from types import SimpleNamespace
+from unittest.mock import Mock, call
+
+import pytest
+
+from hournull import durability
+
+from .support import records, send, write
+
+
+@pytest.mark.parametrize("unsupported", [None, errno.ENOTSUP, errno.EOPNOTSUPP, errno.EINVAL])
+def test_audit_save(tmp_path, monkeypatch, unsupported):
+    write(tmp_path, 1)
+    command = object()
+    saves = Mock()
+    if unsupported is not None:
+        saves.full.side_effect = OSError(unsupported, "Full sync is unsupported.")
+    module = SimpleNamespace(F_FULLFSYNC=command, fcntl=saves.full)
+    monkeypatch.setattr(durability, "fcntl", module)
+    monkeypatch.setattr(os, "fsync", saves.plain)
+
+    write(tmp_path, 1)
+    saves.full.assert_called_once()
+    fd, _ = saves.full.call_args.args
+    expected = [call.full(fd, command)]
+    if unsupported is not None:
+        expected.append(call.plain(fd))
+    assert saves.mock_calls == expected
+
+
+def test_audit_save_error(tmp_path, monkeypatch):
+    write(tmp_path, 1)
+    before = records(tmp_path)
+    full = Mock(side_effect=[OSError(errno.EIO, "Disk error."), 0])
+    monkeypatch.setattr(durability, "fcntl", SimpleNamespace(F_FULLFSYNC=object(), fcntl=full))
+
+    body = json.loads(send(tmp_path)["text"])
+    assert body["code"] == "error" and body["rows"] == []
+    assert records(tmp_path) == before
