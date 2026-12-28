@@ -1,0 +1,3 @@
+services = ["name", "owner", "team", "depends_on", "hosts"]
+assets = ["host", "ip", "role", "owner", "service"]
+changes = ["time", "service", "summary", "author"]
