@@ -1,0 +1,245 @@
+# Synthetic context. The people, teams, service relationships and changes are made up.
+services:
+  - name: Cloud networking
+    owner: Jori Selven
+    team: Alder Infrastructure
+    depends_on: []
+    hosts:
+      - vpc-06fe1a64761a0f720
+      - vpc-04ae35a334cd7ef4f
+      - vpc-07b33857c7ad1c027
+      - eni-076fa9fb98a2500a7
+      - eni-06b7a305fe9519d03
+      - eni-0938d805949b4e134
+      - sg-04cfb7a4712d75b00
+  - name: Workload identity
+    owner: Faye Brennel
+    team: Birch Access
+    depends_on: []
+    hosts:
+      - stratus-red-team-ec2lui-role-pcccexdthk
+      - stratus-red-team-olc-lambda-xhfgzaowxc
+      - stratus-red-team-trust-anchor-role
+  - name: Cloud compute
+    owner: Tessa Marlowe
+    team: Alder Infrastructure
+    depends_on:
+      - Cloud networking
+      - Workload identity
+      - Block storage
+    hosts:
+      - i-0dbc91f429e48eeed
+      - i-05c30218156bcc246
+  - name: Block storage
+    owner: Tessa Marlowe
+    team: Alder Infrastructure
+    depends_on: [Workload identity]
+    hosts:
+      - vol-0a2e548958718390d
+      - vol-0fc2e34e74650e145
+      - snap-01ee6be9876379b3b
+  - name: Database hosting
+    owner: Ivo Fenwick
+    team: Cedar Data
+    depends_on:
+      - Cloud networking
+      - Workload identity
+    hosts: [terraform-20230710121504061500000001]
+  - name: Database backups
+    owner: Ivo Fenwick
+    team: Cedar Data
+    depends_on: [Database hosting]
+    hosts: [terraform-20230710121504061500000001-snapshot]
+  - name: Object storage
+    owner: Lani Krell
+    team: Cedar Data
+    depends_on: [Workload identity]
+    hosts:
+      - stratus-red-team-ctes-bucket-qyxyekjbtk
+      - stratus-red-team-ctlr-bucket-zqfsvooxqj
+      - stratus-red-team-olc-bucket-xhfgzaowxc
+  - name: Trail delivery
+    owner: Oren Talven
+    team: Rowan Operations
+    depends_on:
+      - Object storage
+      - Workload identity
+    hosts:
+      - stratus-red-team-ctes-trail-qyxyekjbtk
+      - stratus-red-team-ctlr-trail-zqfsvooxqj
+  - name: Function hosting
+    owner: Kira Peldon
+    team: Rowan Operations
+    depends_on:
+      - Workload identity
+      - Object storage
+    hosts: [stratus-red-team-olc-func-xhfgzaowxc]
+  - name: Flow reporting
+    owner: Oren Talven
+    team: Rowan Operations
+    depends_on:
+      - Cloud networking
+      - Workload identity
+    hosts:
+      - /stratus-red-team/vpc-flow-logs
+      - fl-064ed3a785e4a37ef
+assets:
+  - host: stratus-red-team-ec2lui-role-pcccexdthk
+    role: IAM role
+    owner: Faye Brennel
+    service: Workload identity
+  - host: stratus-red-team-olc-lambda-xhfgzaowxc
+    role: IAM role
+    owner: Faye Brennel
+    service: Workload identity
+  - host: stratus-red-team-trust-anchor-role
+    role: IAM role
+    owner: Faye Brennel
+    service: Workload identity
+  - host: vpc-06fe1a64761a0f720
+    role: Virtual private cloud
+    owner: Jori Selven
+    service: Cloud networking
+  - host: vpc-04ae35a334cd7ef4f
+    role: Virtual private cloud
+    owner: Jori Selven
+    service: Cloud networking
+  - host: vpc-07b33857c7ad1c027
+    role: Virtual private cloud
+    owner: Jori Selven
+    service: Cloud networking
+  - host: eni-076fa9fb98a2500a7
+    ip: 10.0.1.10
+    role: EC2 network interface
+    owner: Jori Selven
+    service: Cloud networking
+  - host: eni-06b7a305fe9519d03
+    ip: 10.0.1.10
+    role: EC2 network interface
+    owner: Jori Selven
+    service: Cloud networking
+  - host: eni-0938d805949b4e134
+    ip: 10.0.2.159
+    role: EC2 network interface
+    owner: Jori Selven
+    service: Cloud networking
+  - host: i-0dbc91f429e48eeed
+    ip: 10.0.1.10
+    role: EC2 instance
+    owner: Tessa Marlowe
+    service: Cloud compute
+  - host: i-05c30218156bcc246
+    ip: 10.0.1.10
+    role: EC2 instance
+    owner: Tessa Marlowe
+    service: Cloud compute
+  - host: stratus-red-team-ctes-bucket-qyxyekjbtk
+    role: S3 bucket
+    owner: Lani Krell
+    service: Object storage
+  - host: stratus-red-team-ctlr-bucket-zqfsvooxqj
+    role: S3 bucket
+    owner: Lani Krell
+    service: Object storage
+  - host: stratus-red-team-olc-bucket-xhfgzaowxc
+    role: S3 bucket
+    owner: Lani Krell
+    service: Object storage
+  - host: stratus-red-team-ctes-trail-qyxyekjbtk
+    role: CloudTrail trail
+    owner: Oren Talven
+    service: Trail delivery
+  - host: stratus-red-team-ctlr-trail-zqfsvooxqj
+    role: CloudTrail trail
+    owner: Oren Talven
+    service: Trail delivery
+  - host: /stratus-red-team/vpc-flow-logs
+    role: CloudWatch log group
+    owner: Oren Talven
+    service: Flow reporting
+  - host: fl-064ed3a785e4a37ef
+    role: VPC flow log
+    owner: Oren Talven
+    service: Flow reporting
+  - host: sg-04cfb7a4712d75b00
+    role: EC2 security group
+    owner: Jori Selven
+    service: Cloud networking
+  - host: vol-0a2e548958718390d
+    role: EBS volume
+    owner: Tessa Marlowe
+    service: Block storage
+  - host: vol-0fc2e34e74650e145
+    role: EBS volume
+    owner: Tessa Marlowe
+    service: Block storage
+  - host: snap-01ee6be9876379b3b
+    role: EBS snapshot
+    owner: Tessa Marlowe
+    service: Block storage
+  - host: terraform-20230710121504061500000001
+    role: RDS MySQL instance
+    owner: Ivo Fenwick
+    service: Database hosting
+  # The logs show the request for this snapshot, but not whether it was completed.
+  - host: terraform-20230710121504061500000001-snapshot
+    role: Requested final RDS snapshot
+    owner: Ivo Fenwick
+    service: Database backups
+  - host: stratus-red-team-olc-func-xhfgzaowxc
+    role: Lambda function
+    owner: Kira Peldon
+    service: Function hosting
+changes:
+  - time: 2023-07-03T15:00:00Z
+    service: Cloud compute
+    summary: Updated the guest management package in the base image.
+    author: Tessa Marlowe
+  - time: 2023-07-04T10:00:00Z
+    service: Workload identity
+    summary: Replaced the operations contact for the account recovery service.
+    author: Faye Brennel
+  - time: 2023-07-05T12:00:00Z
+    service: Database hosting
+    summary: Raised the idle timeout in the database connection pool template.
+    author: Ivo Fenwick
+  - time: 2023-07-06T09:00:00Z
+    service: Cloud networking
+    summary: Increased the probe interval on the standby network monitor.
+    author: Jori Selven
+  - time: 2023-07-07T16:00:00Z
+    service: Object storage
+    summary: Extended the retention period for the storage usage archive.
+    author: Lani Krell
+  - time: 2023-07-08T11:00:00Z
+    service: Block storage
+    summary: Raised the disk utilization threshold for capacity alerts.
+    author: Tessa Marlowe
+  - time: 2023-07-09T13:00:00Z
+    service: Trail delivery
+    summary: Increased the retry window for the trail delivery monitor.
+    author: Oren Talven
+  - time: 2023-07-09T16:20:00Z
+    service: Database backups
+    summary: Moved the database backup window to follow the nightly batch.
+    author: Ivo Fenwick
+  - time: 2023-07-10T08:30:00Z
+    service: Function hosting
+    summary: Updated the runtime package in the function build image.
+    author: Kira Peldon
+  - time: 2023-07-10T15:30:00Z
+    service: Flow reporting
+    summary: Extended the query timeout on the flow reporting dashboard.
+    author: Oren Talven
+  - time: 2023-07-11T12:30:00Z
+    service: Cloud networking
+    summary: Renewed the certificate on the network management console.
+    author: Jori Selven
+  - time: 2023-07-12T14:00:00Z
+    service: Database hosting
+    summary: Increased the connection pool size for the reporting client.
+    author: Ivo Fenwick
+  - time: 2023-07-13T09:30:00Z
+    service: Cloud compute
+    summary: Extended the build disk on the machine image builder.
+    author: Tessa Marlowe

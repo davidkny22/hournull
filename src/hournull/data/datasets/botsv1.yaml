@@ -1,0 +1,61 @@
+license: CC0
+collected: 2016
+profiles:
+  default: [botsv1]
+  windows-security: [botsv1, botsv1-winsec]
+files:
+  - url: https://s3.amazonaws.com/botsdataset/botsv1/json-by-sourcetype/botsv1.fgt_event.json.gz
+    sha256: 67d6a46f77e601a65605c2025b046c7ec750af301965ff8b825ed4a7c9a1c1a1
+    bytes: 4942381
+    profile: default
+    dataset: botsv1
+  - url: https://s3.amazonaws.com/botsdataset/botsv1/json-by-sourcetype/botsv1.fgt_utm.json.gz
+    sha256: 56b3830f15ff5e0eb693ef17091ca3326f8241efea5c1b5a8124b9f0dec74a77
+    bytes: 30433078
+    profile: default
+    dataset: botsv1
+  - url: https://s3.amazonaws.com/botsdataset/botsv1/json-by-sourcetype/botsv1.iis.json.gz
+    sha256: b009878a79061cc3bd1f0c1a732659bfbd67ebd78a7df6985658576ee39f4b71
+    bytes: 636848
+    profile: default
+    dataset: botsv1
+  - url: https://s3.amazonaws.com/botsdataset/botsv1/json-by-sourcetype/botsv1.stream-dns.json.gz
+    sha256: e1240eb5cc1b26bf07a7c4ae66b0050f562a57c400bda9d1b9e60515a95b1d8a
+    bytes: 221203519
+    profile: default
+    dataset: botsv1
+  - url: https://s3.amazonaws.com/botsdataset/botsv1/json-by-sourcetype/botsv1.stream-http.json.gz
+    sha256: f6bfd137d7d1239db2315e4a7363b7817bc208f64141faa596f9eb0a55b3a7db
+    bytes: 42902718
+    profile: default
+    dataset: botsv1
+  - url: https://s3.amazonaws.com/botsdataset/botsv1/json-by-sourcetype/botsv1.suricata.json.gz
+    sha256: 8bd95ad6947e3d92e0ca4fdf3939e3fd0c210d884df49463f1cbef116f8d90e2
+    bytes: 581318741
+    profile: default
+    dataset: botsv1
+  - url: https://s3.amazonaws.com/botsdataset/botsv1/json-by-sourcetype/botsv1.WinEventLog-Application.json.gz
+    sha256: 2384c25d26dd47f02fa6ad4553fe3c8f3fefb4a610df27e804b1f2930c555137
+    bytes: 574902
+    profile: default
+    dataset: botsv1
+  - url: https://s3.amazonaws.com/botsdataset/botsv1/json-by-sourcetype/botsv1.WinEventLog-System.json.gz
+    sha256: 4764602f92956add1eff6e5a73a41f3f0309c7cb7cf3b68df65cef7fa407b5c5
+    bytes: 1862344
+    profile: default
+    dataset: botsv1
+  - url: https://s3.amazonaws.com/botsdataset/botsv1/json-by-sourcetype/botsv1.winregistry.json.gz
+    sha256: 60e9d16338cae4bd01f886df28c93aebcb24a7a7bca11641f444ca02ec6bdb30
+    bytes: 2703248
+    profile: default
+    dataset: botsv1
+  - url: https://s3.amazonaws.com/botsdataset/botsv1/json-by-sourcetype/botsv1.XmlWinEventLog-Microsoft-Windows-Sysmon-Operational.json.gz
+    sha256: 6bccc720bbd7491e57b62a74a280cda274ce9e82c846b9891feb775be8a92c5b
+    bytes: 145011879
+    profile: default
+    dataset: botsv1
+  - url: https://s3.amazonaws.com/botsdataset/botsv1/json-by-sourcetype/botsv1.WinEventLog-Security.json.gz
+    sha256: 481e99429f20a742effc9741d4a53ba04c2cb38a41e90e26ec6ff198e81db8c8
+    bytes: 4021886837
+    profile: windows-security
+    dataset: botsv1-winsec

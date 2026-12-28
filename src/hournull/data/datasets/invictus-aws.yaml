@@ -1,0 +1,280 @@
+license: MIT
+collected: 2023
+profiles:
+  default: [invictus-aws]
+files:
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1145Z_7xgocspSowgK0Gto.json
+    sha256: 6c5462263e132a0ef62960899dce6872cf9f6e2c5ce38e5914e49116229596f0
+    bytes: 43324
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1145Z_s7dpHbl38neqZbm2.json
+    sha256: adf9d37d4079d76368ab6db572b6b8bc147424c2d4cfd8b7f06f043c62a8dbe9
+    bytes: 74280
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1150Z_1vnLavRRp0ek1mP4.json
+    sha256: fc5f81ad7ee46dd03fb99a44e28d647da13bdd177158d0d0bc4063a31daebe79
+    bytes: 2090
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1200Z_iLj9fb7yyUG9X4Bf.json
+    sha256: 532219dbf2a5e25b6ce6cb5f0101d7163a44dfd7d68460c58614dd9337ff32cf
+    bytes: 521389
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1200Z_x9kHmzMa7cx6l9wM.json
+    sha256: 7db0ceb54599584f166a8413d5f17152c98bba275eaa3602f76b53b3255ad674
+    bytes: 173877
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_1dM7GQM67kudSyGD.json
+    sha256: 93c6883e797ca261a6604adfc9a36c4d652378c69b11a2c74a4a4be6e6dd3012
+    bytes: 16852
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_86g9Vok9HiUCgSI7.json
+    sha256: a307e7fd73fe4d6c2773d307df4d54df50d45310e3e33f96029804e336e5b1fd
+    bytes: 23923
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_dOIWyEekdNWhkpqY.json
+    sha256: 19a0597672c12c825013b500e5e984f7ecf3fec78c8659a668384038a805697e
+    bytes: 34005
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_lKy08gyrqqRJyzsn.json
+    sha256: aadc493e96206ae4bef807fb6d7d5e65f3aefd22cfdc357429257b9b057f01a9
+    bytes: 1207
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_nx9Yx1FyJdBaTqKj.json
+    sha256: 3f1965d4acecaafca089edb704eecb374280e7f8c7fd4ed4204ab06198d1f77f
+    bytes: 13158
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_SjF3IkuNXJkoHyar.json
+    sha256: 00338bd79cddbbb3254008b586839013580a78c63c188462049df80e8bf238ca
+    bytes: 37502
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_UljXNp9xLp8nsAGc.json
+    sha256: b80a0b30ed930378cabe224a74194ab0f287a87b351ffe89ee052d58a279bf5a
+    bytes: 87236
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_zs3JGxETHr59VpkX.json
+    sha256: d7f2e8aaae9084f6bad66dac3488a892a30750067981ad5659441f8539a7ed5c
+    bytes: 253171
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1210Z_2ru8PrDKZmsO3yWC.json
+    sha256: 18039fbf7a8175c0765f8b48d67f69961cd2833676b4df2d7c3eca31c22800e6
+    bytes: 3671
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1210Z_6CICdbJQM3beT7n3.json
+    sha256: 4272d7d4c3c745da389ab51064c805fcc2131fe7b806ddfc90a500c89fcfa3cb
+    bytes: 304844
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1210Z_bXGZYqBeCCsqWq1U.json
+    sha256: 2c3146a140b32b3646687a0d8ddcb5a4c6b16329368381d04e712ba4c201a449
+    bytes: 7708
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1210Z_QY5iPRtGUt0EpVaH.json
+    sha256: e3cb50787cc49a1f24c1dda608140c00a8d68c424df98096682ebc906fa1a06c
+    bytes: 84571
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1210Z_RBxlxVrF890sGHGg.json
+    sha256: 9a7047d41e00ad15d0027ebd0e2d716b8b600ee89992ead4eff628c4b4e443cb
+    bytes: 23454
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1210Z_vj0QE0Tf5ZmzMsCo.json
+    sha256: 0e159eeb5f59143d926a220ea3a7c37b9a8dcbedbefc199f12aa7f49c00ea376
+    bytes: 185658
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1210Z_ZgEBhdXGdLTXGoIe.json
+    sha256: ac134b76a7f448fcddad82a08caf1bef19dc61c90e1497a2a66feb8e2486e380
+    bytes: 1286
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1215Z_5f9a6SYejzdNeREZ.json
+    sha256: fdab33c3726cc6d6d54a206b9cacea51622bf181f26b669a7ab3133d5a5ada5b
+    bytes: 34642
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1215Z_dTTFsx4I2m3om5Oy.json
+    sha256: 874eae00b719b3029b3459c8e51f2c77a98b2e4ab6f82a8342783500548a956e
+    bytes: 1044
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1215Z_MifI13MOmOjRfXzJ.json
+    sha256: 24a5fe7c3495f69a2bf88984253b56036593038b564fe4e43b15301bfac1458e
+    bytes: 69121
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1215Z_nBsuPO1qSTEVerMD.json
+    sha256: c23afa21160ea63ce343ff4a5581b5dbf65edfb5fda19128074e680ceef03c93
+    bytes: 261535
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1215Z_P0WZuP2zvLW2RcUo.json
+    sha256: 671473cbf41b065eef5cc50a82a11e4b5be549f9847c9dcf260a89e7a6285665
+    bytes: 38332
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1215Z_YMDRJwtmC82bUwAo.json
+    sha256: 12db575e63f788eecdf029e9623e08c4b2aa8f64eb16fd1c7110c3630bbba192
+    bytes: 179286
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1215Z_YxpR6PTmNBivhnJJ.json
+    sha256: 00d6f881a044e0dac02b4e53557d90a441e34c2c2bb92e40754c719f75b4d998
+    bytes: 30483
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1215Z_Z8x5aqgtcXn5NEG9.json
+    sha256: 6153e2d1f3bdddb117c679d512308b4319935b624ccf6735d6ccc0950c579e86
+    bytes: 146076
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1220Z_8sBQhbu5YO94UV8p.json
+    sha256: 60de7ee3aedcc2d7252d5e05a50e7d813a641cea4201f39bcf1a3343da912e8b
+    bytes: 7231
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1220Z_AkYyuTYmKtOUB1Lx.json
+    sha256: ba1dfc7bcc329f4583378fcd556c652fd4508ce112bc9dbd86046265c5f3fb91
+    bytes: 20678
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1220Z_ovtmbuX3ENJ119uH.json
+    sha256: 05e8b61e760c59ae5bc6774cf8f6c114ca0a75635da0a1170bf6b2cef25d782e
+    bytes: 64866
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1220Z_r7NFD65BgeDMqD23.json
+    sha256: fe16136905025eba9ec3a023656de09de6c9346fd9c8c2ac3c7eda6113160ed3
+    bytes: 89139
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1220Z_sM25jC0Ku0QcGkDa.json
+    sha256: fe302204abe49e97c8825ce284b97972b9b656497bcb33fe6cc89690e345c06e
+    bytes: 17733
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1220Z_WMiHxZgr5Hdd6UDc.json
+    sha256: f170b305c4f6a055ec2e213ea6131bdc14ba9c1ab66c32b0e89cc7a49d0ad031
+    bytes: 18452
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1225Z_4iD2boYSOwmb6sWd.json
+    sha256: 33f297a364e033a63e3735f53a1f9f93e5c3621ecc26b5087fe64e4694d28867
+    bytes: 15855
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1225Z_QqgbBkK0L13H8Wbv.json
+    sha256: 51723b9725de62c28c92eecf081471b8e06faf085ddb56f83fa40b2ae921268d
+    bytes: 3444
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1225Z_qWyTCPHzELqDMshA.json
+    sha256: 4664679137550f36905c28a3022a505e9f9aabfeeed5e38907fbcb299de642c0
+    bytes: 4837
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1225Z_RL8g7SsRoNFvvVBW.json
+    sha256: 81cf3458347d6270b13279874e69018b58dd5c37933ca16905309fdfa5fd939b
+    bytes: 5879
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1225Z_vMAR90Iiaqr6M5sR.json
+    sha256: fc357f02f47d9dcd486842a1ee1aae7eaf7ff30e8e5b163e51139e54475115c8
+    bytes: 18632
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_04rtp9DpvIpSZzMr.json
+    sha256: b0efaf3c69b7a922c9ea92fee5378a4664206a6720f3e71c06a87ddf5819322f
+    bytes: 25150
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_9dKPuRzdLzqZRjqm.json
+    sha256: d946498fca5642c15f90eeac3bdf044cafefde3fb7eb7b62b4712d9fdbc79f7a
+    bytes: 2765
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_9JM8uKEITHqwJKXr.json
+    sha256: b21419bb7b55bedab3895f532af99479f8562b2e428bb8c7273828da37ff31c8
+    bytes: 25994
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_9SJSsrxJ0ChF5VFb.json
+    sha256: 465526269cc637a3fb56135990a6e3b9bbec64cf021603932a9951513e143a79
+    bytes: 96588
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_AvIajGd5rkz6vTy4.json
+    sha256: 1948ad96edbd3818ecb484d4bb6af6a4c6c7ae3829da511548ab225b31188f8a
+    bytes: 72028
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_GyyPwrInk2rgv8V0.json
+    sha256: 5727fe2a36a440e6886585b7669b216823dedbdecb4fed9e0e230ddae42dd999
+    bytes: 1938
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_KV9LZlfXqBel7nqf.json
+    sha256: c468355f897de1ebcb27e785fbe88bba4ac6cdb8753a14d75f2738e05faa8a9e
+    bytes: 55594
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_lHgkh3VeI3XnjZSL.json
+    sha256: 03dc80d052dea639348bb5de85cfc04e4e3a7e5bd6b69abf0d6795a53c37518f
+    bytes: 114451
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_OU6Ha25B4GGhUIMr.json
+    sha256: d07214cdbda0a31747430d6c3641f01488adc9edd025c62f2518157a0a21632a
+    bytes: 8368
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_s2m4APJ8BhmXSIE6.json
+    sha256: b007555eec6b1646d11fd321ae4b9d9c33f55bc4734ae7542afb8805a7acce28
+    bytes: 2329
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_soULWstxp7lqsODg.json
+    sha256: e49f4da4cb01e29f1d19a4fb77b1fb1c1a6811264ce0746058b80675335f66ce
+    bytes: 4077
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_ZtUNbBkwAu98FPZb.json
+    sha256: 9e9b3b0466fbc58e1c4f63230a46227ff066693aa51dc555ae6122a832aa6aa1
+    bytes: 95167
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1235Z_kboLbHJlz2H6cLyo.json
+    sha256: 3399d7b944d08f89b5bc09d5ed569c7ee61875c4e59d7949607db5e45e007f95
+    bytes: 7301
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1235Z_Vp7r3boWJKtPb3wM.json
+    sha256: f2cd671e0b6472fc4ddeb325f837e09ad6bb77e1c6f6851ec9876e6f5fd3c0f4
+    bytes: 1074
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1235Z_YbVFCP9AYzJDhHV9.json
+    sha256: b8ddb7d1878f13143a23f8a84e32dee589f4d1deb72392a2b02e5541eb3651cb
+    bytes: 225571
+    profile: default
+    dataset: invictus-aws
+  - url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/4667aa9c26330bc3317ed8bd526f4b83cff13602/CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1240Z_C1qUFaqvZS64BcIN.json
+    sha256: 5aad0385e130b10c9c5e451f642a4d33d6332a0d7730738ebdc6d92f3b2803c5
+    bytes: 2090
+    profile: default
+    dataset: invictus-aws

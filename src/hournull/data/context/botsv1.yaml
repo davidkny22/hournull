@@ -1,0 +1,200 @@
+# Synthetic context. The people, teams, service relationships and changes are made up.
+# An asset has an IP address only when the logs identify one unambiguously.
+services:
+  - name: Edge filtering
+    owner: Pia Elden
+    team: Hazelwood Connectivity
+    depends_on: []
+    hosts: [gotham-fortigate]
+  - name: Name resolution
+    owner: Remy Keld
+    team: Hazelwood Connectivity
+    depends_on: [Edge filtering]
+    hosts: [we9748srv]
+  - name: Directory services
+    owner: Mina Ordel
+    team: Willow Systems
+    depends_on: [Name resolution]
+    hosts: [we9041srv]
+  - name: Web hosting
+    owner: Nella Varden
+    team: Maple Applications
+    depends_on:
+      - Name resolution
+      - Directory services
+    hosts: [we1149srv]
+  - name: Desktop support
+    owner: Elio Marden
+    team: Willow Systems
+    depends_on:
+      - Directory services
+      - File synchronization
+      - Name resolution
+    hosts: [we8105desk]
+  - name: File synchronization
+    owner: Elio Marden
+    team: Willow Systems
+    depends_on:
+      - Name resolution
+      - Edge filtering
+    hosts: [we5364srv]
+  - name: Windows file access
+    owner: Mina Ordel
+    team: Willow Systems
+    depends_on:
+      - Directory services
+      - Name resolution
+    hosts: [we4915srv]
+  - name: Clock synchronization
+    owner: Remy Keld
+    team: Hazelwood Connectivity
+    depends_on: [Edge filtering]
+    hosts: [we1864srv]
+  - name: Network monitoring
+    owner: Rina Dovell
+    team: Linden Observability
+    depends_on: [Clock synchronization]
+    hosts: [suricata-ids]
+  - name: Traffic capture
+    owner: Rina Dovell
+    team: Linden Observability
+    depends_on: [Clock synchronization]
+    hosts: [demo-01]
+  - name: Stream collection
+    owner: Soren Pell
+    team: Linden Observability
+    depends_on: [Traffic capture]
+    hosts: [splunk-02]
+  - name: Log search
+    owner: Soren Pell
+    team: Linden Observability
+    depends_on:
+      - Stream collection
+      - Network monitoring
+    hosts: [kraken]
+assets:
+  - host: we8105desk
+    ip: 192.168.250.100
+    role: Windows desktop running Explorer
+    owner: Elio Marden
+    service: Desktop support
+  - host: we1149srv
+    ip: 192.168.250.70
+    role: IIS web server
+    owner: Nella Varden
+    service: Web hosting
+  - host: we9041srv
+    ip: 192.168.250.20
+    role: Active Directory and DNS server
+    owner: Mina Ordel
+    service: Directory services
+  - host: we9748srv
+    role: Windows DNS forwarder
+    owner: Remy Keld
+    service: Name resolution
+  - host: we5364srv
+    role: OneDrive client
+    owner: Elio Marden
+    service: File synchronization
+  - host: we1864srv
+    role: Windows time client
+    owner: Remy Keld
+    service: Clock synchronization
+  - host: we4915srv
+    role: Windows SMB client
+    owner: Mina Ordel
+    service: Windows file access
+  - host: gotham-fortigate
+    ip: 192.168.250.1
+    role: Fortigate firewall
+    owner: Pia Elden
+    service: Edge filtering
+  - host: suricata-ids
+    role: Suricata network sensor
+    owner: Rina Dovell
+    service: Network monitoring
+  - host: demo-01
+    role: HTTP capture host
+    owner: Rina Dovell
+    service: Traffic capture
+  - host: splunk-02
+    role: Stream event collector
+    owner: Soren Pell
+    service: Stream collection
+  - host: kraken
+    role: Splunk search server
+    owner: Soren Pell
+    service: Log search
+changes:
+  - time: 2016-07-27T09:00:00Z
+    service: Edge filtering
+    summary: Raised the idle timeout for the firewall management console.
+    author: Pia Elden
+  - time: 2016-07-28T13:00:00Z
+    service: Name resolution
+    summary: Extended the cache lifetime for negative replies on the staging resolver.
+    author: Remy Keld
+  - time: 2016-07-30T16:00:00Z
+    service: Directory services
+    summary: Renewed the certificate on the directory administration console.
+    author: Mina Ordel
+  - time: 2016-08-01T14:00:00Z
+    service: Web hosting
+    summary: Increased the worker timeout for the staging site.
+    author: Nella Varden
+  - time: 2016-08-03T08:30:00Z
+    service: Desktop support
+    summary: Updated the printer package in the desktop deployment image.
+    author: Elio Marden
+  - time: 2016-08-05T12:00:00Z
+    service: File synchronization
+    summary: Increased the retry interval for the sync queue on the test tenant.
+    author: Elio Marden
+  - time: 2016-08-07T15:30:00Z
+    service: Windows file access
+    summary: Extended the disk for the departmental archive share.
+    author: Mina Ordel
+  - time: 2016-08-09T10:00:00Z
+    service: Network monitoring
+    summary: Increased the disk quota for archived sensor statistics.
+    author: Rina Dovell
+  - time: 2016-08-10T13:00:00Z
+    service: Clock synchronization
+    summary: Raised the timeout for the standby clock health check.
+    author: Remy Keld
+  - time: 2016-08-12T09:15:00Z
+    service: Traffic capture
+    summary: Moved the capture archive backup window to follow the nightly rotation.
+    author: Rina Dovell
+  - time: 2016-08-14T11:00:00Z
+    service: Stream collection
+    summary: Increased the queue capacity on the standby collector.
+    author: Soren Pell
+  - time: 2016-08-16T14:30:00Z
+    service: Log search
+    summary: Raised the timeout for scheduled searches on the reporting replica.
+    author: Soren Pell
+  - time: 2016-08-18T17:00:00Z
+    service: Directory services
+    summary: Moved the directory backup window to the end of the batch cycle.
+    author: Mina Ordel
+  - time: 2016-08-21T09:30:00Z
+    service: Desktop support
+    summary: Renewed the signing certificate for desktop deployment packages.
+    author: Elio Marden
+  - time: 2016-08-23T16:00:00Z
+    service: Name resolution
+    summary: Increased the retry interval for transfers to the standby name server.
+    author: Remy Keld
+  - time: 2016-08-24T11:30:00Z
+    service: Web hosting
+    summary: Renewed the certificate for the internal preview site.
+    author: Nella Varden
+  - time: 2016-08-26T12:00:00Z
+    service: File synchronization
+    summary: Extended the retention period for previous versions in the test library.
+    author: Elio Marden
+  - time: 2016-08-28T15:00:00Z
+    service: Log search
+    summary: Increased the scratch disk allocation for the reporting replica.
+    author: Soren Pell
