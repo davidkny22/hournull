@@ -1,0 +1,26 @@
+# These patterns match CLI diagnostics that can arrive without an HTTP status.
+patterns = [
+    'rate limit',
+    'overloaded',
+    'at capacity',
+    'flex capacity unavailable',
+    'capacity is unavailable',
+    'high (?:demand|load)',
+    'timed out',
+    'stream idle timeout',
+    'no response from API',
+    'connection (?:error|failed|reset|refused|dropped|lost|closed)',
+    "couldn['\u2019]t connect through your proxy",
+    "can['\u2019]t reach (?:the )?API",
+    'unable to connect to (?:the )?API',
+    'no internet route',
+    'proxy refused the connection',
+    'socket is closed',
+    'the response stopped arriving',
+    'response stalled',
+    'your computer went to sleep',
+    'API returned an empty or malformed response',
+    'streaming response ended before any complete data was received',
+    # Codex also uses this prefix for a reply cut short by a filter.
+    'stream disconnected before completion(?!:\s*incomplete response)',
+]
