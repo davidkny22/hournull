@@ -1,0 +1,17 @@
+# Hosts that carry their region, each as a pattern for the whole name.
+hosts = [
+  # The addresses that models/providers.toml holds for Bedrock and Google Cloud.
+  'bedrock-runtime\.[^.]+\.amazonaws\.com(?:\.cn)?',
+  '[^.]+-aiplatform\.googleapis\.com',
+  'aiplatform\.[^.]+\.rep\.googleapis\.com',
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-mantle.html
+  'bedrock-mantle\.[^.]+\.api\.aws',
+  # https://docs.grok.com/developers/regions
+  'us\.api\.grok\.com',
+  # https://developers.openai.com/api/docs/guides/data-residency
+  '[a-z]{2}\.api\.openai\.com',
+  # https://www.alibabacloud.com/help/en/model-studio/base-url
+  'dashscope-us\.aliyuncs\.com',
+  'cn-hongkong\.dashscope\.aliyuncs\.com',
+  '[^.]+\.[a-z]+-[a-z]+(?:-[0-9]+)?\.maas\.aliyuncs\.com',
+]
