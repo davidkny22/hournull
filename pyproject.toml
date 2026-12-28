@@ -1,0 +1,135 @@
+[build-system]
+requires = ["hatchling", "hatch-fancy-pypi-readme"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hournull"
+version = "0.1.0"
+description = """\
+    Read-only access to security logs for AI agents, \
+    and a benchmark that grades how well they use it."""
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "CREDITS.md"]
+authors = [{ name = "David Kogan" }]
+dynamic = ["readme"]
+dependencies = [
+    "anthropic[bedrock,vertex]>=2.25.0",
+    "boto3>=1.45.8",
+    "duckdb>=2.0.1",
+    "google-genai>=3.12.0",
+    "httpx2>=2.12.0,<3",
+    "mcp>=2.4.1",
+    "openai>=3.76.1",
+    "pyjwt[crypto]>=2.15.1",
+    "pyyaml>=6.0.5",
+    "rfc8785>=0.1.4",
+    "sqlglot>=30.41.0",
+    "starlette",
+    "tomlkit",
+    "uvicorn",
+    "tzdata>=2026.6",
+]
+
+[project.urls]
+Repository = "https://github.com/davidkny22/hournull"
+Documentation = "https://github.com/davidkny22/hournull/tree/main/docs"
+Issues = "https://github.com/davidkny22/hournull/issues"
+Changelog = "https://github.com/davidkny22/hournull/blob/main/CHANGELOG.md"
+Author = "https://davidkogan.org"
+
+[project.scripts]
+hournull = "hournull.cli:main"
+
+[project.entry-points."hournull.readers"]
+splunk-json-export = "hournull.intake.splunk:Splunk"
+json-array = "hournull.intake.json_array:JsonArray"
+jsonl = "hournull.intake.jsonl:JsonLines"
+text-lines = "hournull.intake.text_lines:TextLines"
+
+[project.entry-points."hournull.backends"]
+duckdb = "hournull.store:factory"
+
+[project.entry-points."hournull.models"]
+anthropic-messages = "hournull.models.messages:factory"
+openai-responses = "hournull.models.responses:factory"
+gemini-interactions = "hournull.models.interactions:factory"
+openai-chat = "hournull.models.chat:factory"
+bedrock-converse = "hournull.models.converse:factory"
+
+[project.entry-points."hournull.agents"]
+claude-code = "hournull.agents.claude:factory"
+codex = "hournull.agents.codex:factory"
+
+[project.optional-dependencies]
+dev = [
+    "hatch-fancy-pypi-readme",
+    "hatchling",
+    "markdown-it-py",
+    "mypy",
+    "pip",
+    "pytest",
+    "pytest-xdist",
+    "ruff",
+    "types-PyYAML",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hournull"]
+exclude = [
+    "/src/hournull/ocsf/*.json",
+    "!/src/hournull/ocsf/schema.json",
+]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/CITATION.cff",
+    "/CREDITS.md",
+    "/LICENSE",
+    "/NOTICE",
+]
+
+# PyPI shows the README without the repository around it, so links to files need a full address.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((docs/images/[^)\s]+)\)'
+replacement = '](https://raw.githubusercontent.com/davidkny22/hournull/v$HFPR_VERSION/\1)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|#)([^)\s]+)\)'
+replacement = '](https://github.com/davidkny22/hournull/blob/v$HFPR_VERSION/\1)'
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers -n 2 --maxschedchunk=2"
+markers = ["slow: Checks on each push skip tests that take a long time or need downloaded datasets."]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "CPY001"]
+# CPY001 is a preview rule. Every other preview rule stays off.
+preview = true
+explicit-preview-rules = true
+
+[tool.ruff.lint.flake8-copyright]
+notice-rgx = '^# Copyright \d{4} .+\n# SPDX-License-Identifier: Apache-2\.0\n'
+min-file-size = 1
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+packages = ["hournull"]
+mypy_path = "src"

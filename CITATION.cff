@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: If you use hournull or results of its benchmark, please cite it as below.
+type: software
+title: hournull
+abstract: >-
+  Read-only access to security logs for AI agents, and a benchmark that grades how well they
+  use it.
+authors:
+  - given-names: David
+    family-names: Kogan
+    website: https://davidkogan.org
+repository-code: https://github.com/davidkny22/hournull
+url: https://github.com/davidkny22/hournull
+version: 0.1.0
+license: Apache-2.0

@@ -1,0 +1,14 @@
+ocsf_version = "1.10.0"
+
+# The sha256 entries in hournull/data/datasets/botsv1.yaml identify these exports.
+[botsv1.records]
+"botsv1.stream-http.json.gz" = 39010
+"botsv1.WinEventLog-Application.json.gz" = 5173
+"botsv1.WinEventLog-System.json.gz" = 12226
+
+[botsv1.unrouted]
+iis = [16021, 16221]
+
+# This total covers all default files identified by sha256 in datasets/invictus-aws.yaml.
+[invictus-aws]
+records = 2900
