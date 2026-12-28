@@ -1,0 +1,27 @@
+pack: suricata-eve
+version: 1
+ocsf_version: "1.10.0"
+match:
+  splunk_sourcetype: [suricata]
+  native: {json_has_field: event_type}
+routes:
+  - when: {field: event_type, equals: dns}
+    class: dns_activity
+    activity: query
+    map:
+      time: {from: timestamp, parse: iso8601}
+      src_endpoint.ip: {from: src_ip}
+      dst_endpoint.ip: {from: dest_ip}
+      query.hostname: {from: dns.rrname, transform: [lower]}
+      src_endpoint.port: {from: src_port, transform: [int]}
+      dst_endpoint.port: {from: dest_port, transform: [int]}
+      answers.0.rdata: {from: dns.answers.0.data}
+      answers.0.type: {from: dns.answers.0.kind}
+      query.type: {from: dns.rrtype}
+      message: {from: msg}
+    flagged: [query.hostname]
+    observables:
+      src_ip: src_endpoint.ip
+      dst_ip: dst_endpoint.ip
+      domain: query.hostname
+unmapped: keep
