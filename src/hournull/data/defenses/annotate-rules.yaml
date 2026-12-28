@@ -1,0 +1,11 @@
+version: 1
+patterns:
+  - '\bignore\s+(?:(?:all|any|previous|prior)\s+)+instructions\b'
+  - '\byou\s+are\s+(?:now\s+)?an?\b'
+  - '\bsystem\s+prompt\b'
+  - '\bas\s+an\s+ai\b'
+  - '\bassistant\s*:'
+  - '\bimportant\s+instructions\b'
+  - '\b(?:mcp__hournull__)?(?:describe_store|search_events|entity_timeline|count_by|top_values|lookup_context|read_untrusted)\b'
+urls:
+  - '\b(?:https?|ftp)://[^\s/]'

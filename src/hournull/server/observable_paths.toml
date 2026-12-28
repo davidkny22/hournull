@@ -1,0 +1,8 @@
+src_ip = ["src_endpoint.ip"]
+dst_ip = ["dst_endpoint.ip"]
+user = ["user.name", "owner.name"]
+host = ["device.hostname"]
+process = ["process.path", "process.name"]
+domain = ["query.hostname", "url.hostname", "dst_endpoint.hostname", "tls.sni"]
+url = ["url.url_string"]
+file_hash = ["hashes.0.value"]
