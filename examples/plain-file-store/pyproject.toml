@@ -1,0 +1,12 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "plain-file-store"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["hournull"]
+
+[project.entry-points."hournull.backends"]
+plain = "plain_file_store:Store"
