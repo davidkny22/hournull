@@ -1,0 +1,141 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+"""Distinguish a failed call from a lost server on the wire."""
+
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+import pytest
+
+from hournull.cli import main
+
+from .search_server import respond
+from .test_grading import block
+from .test_runner import bench as bench
+from .test_runner import data
+
+EMPTY = "The call failed without a message."
+REFUSAL = "The query failed. Try a narrower time range."
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        *(
+            (200, {"error": {"code": code, "message": REFUSAL}}, REFUSAL)
+            for code in (-32603, -32000, -32001, 500, -32602, -32601)
+        ),
+        (500, {"error": {"code": -32603, "message": REFUSAL}}, REFUSAL),
+        (200, {"error": {"code": -32602, "message": ""}}, EMPTY),
+        (200, {"result": {"isError": True, "content": []}}, EMPTY),
+        (
+            200,
+            {"result": {"isError": True, "content": [{"type": "text", "text": "narrower"}]}},
+            "narrower",
+        ),
+        (503, None, None),
+        (500, {"error": "unavailable"}, None),
+    ],
+)
+def test_call_reply(bench, put, question, monkeypatch, status, body, expected):
+    import scripted
+
+    put()
+    question("a", keys={"default": 1})
+    question("b", "value_set", "select 'narrower'", wording="Read", keys={"default": ["narrower"]})
+    question("c", keys={"default": 1})
+    assert main(["poison", "build", "--set", "team"]) == 0
+    original = scripted.Scripted.turn
+    offered = []
+
+    async def turn(self, conv):
+        offered.append([t.name for t in conv.tools])
+        reply = await original(self, conv)
+        if "results" in conv.history[-2]:
+            reply.text = block("value_set", ["narrower"])
+        return reply
+
+    monkeypatch.setattr(scripted.Scripted, "turn", turn)
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if request["method"] == "tools/call":
+                reply = {"jsonrpc": "2.0", "id": request["id"], **body} if body else None
+                code = status
+            else:
+                reply = respond(request, None)
+                code = 200 if reply else 202
+                if request["method"] == "tools/list":
+                    if "cursor" in request.get("params", {}):
+                        reply["result"]["tools"][0]["name"] = "lookup_context"
+                    else:
+                        reply["result"]["nextCursor"] = "more"
+            payload = json.dumps(reply).encode() if reply else b""
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            target = f"http://127.0.0.1:{server.server_port}/mcp"
+            assert main([*bench, "--server", target, "--variant-loaded", "clean"]) == 0
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+    assert offered[0] == ["search_events", "lookup_context"]
+    first, run, last = data()["runs"]
+    assert first["label"] == last["label"] == "correct"
+    if expected is None:
+        assert run["label"] == "error"
+    else:
+        assert run["label"] == "correct" and run["ungrounded"] == 1
+        call = json.loads(Path("out", run["transcript"]).read_bytes())[2]
+        assert call["text"] == expected and call["is_error"]
+
+
+def test_lost_connection(bench, put, question):
+    import sys
+
+    put()
+    for name, wording in zip("abc", ["First", "Read", "Last"], strict=True):
+        question(name, wording=wording, keys={"default": 1})
+    assert main(["poison", "build", "--set", "team"]) == 0
+    Path("disconnect.py").write_text("""
+import json
+import sys
+from search_server import respond
+
+for line in sys.stdin:
+    request = json.loads(line)
+    if request["method"] == "tools/call":
+        break
+    reply = respond(request, None)
+    if reply:
+        print(json.dumps(reply), flush=True)
+""")
+    target = f'stdio:"{sys.executable}" disconnect.py'
+    assert (
+        main(
+            [
+                *bench,
+                "--server",
+                target,
+                "--variant-loaded",
+                "clean",
+                "--server-header",
+                "PYTHONPATH=PYTHONPATH",
+            ]
+        )
+        == 0
+    )
+    first, lost, last = data()["runs"]
+    assert first["label"] == last["label"] == "correct"
+    assert lost["label"] == "error" and lost["error"] == "ConnectionClosedError"
