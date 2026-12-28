@@ -1,0 +1,26 @@
+id: ransom-06
+incident: ransomware
+dataset: botsv1
+wording: "How many different .txt files in Bob Smith's Windows profile did the ransomware change?"
+source:
+  title: "Boss of the SOC v1, question 209"
+  url: https://github.com/splunk/botsv1
+  official_answer: 406
+answer_type: count
+unanswerable: false
+reference_query: |
+  -- Count each path once across case changes. The ransomware ran from Roaming.
+  SELECT count(DISTINCT lower(event->>'$.file.path'))
+  FROM events
+  WHERE class_uid = 1001 AND action = '2' AND host = 'we8105desk'
+    AND process ILIKE '%\AppData\Roaming\%\osk.exe'
+    AND (event->>'$.file.path') ILIKE 'C:\Users\bob.smith.WAYNECORPINC\%.txt'
+keys: {"default": 406, "windows-security": 406}
+derivation: {script: derivations/ransom-06.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 1007 AND host = 'we8105desk' AND action = '1'
+      AND process ILIKE '%\osk.exe'
+# The tools cannot count distinct file paths or filter them by extension.
+needs_sql: true

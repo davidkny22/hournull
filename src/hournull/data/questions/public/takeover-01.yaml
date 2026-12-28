@@ -1,0 +1,31 @@
+id: takeover-01
+incident: cloud-credential-abuse
+dataset: invictus-aws
+wording: "Which users were created on 10 July 2023, in the order they were created?"
+source:
+  title: "Stratus Red Team: Create an administrative IAM User"
+  url: https://stratus-red-team.cloud/attack-techniques/AWS/aws.persistence.iam-create-admin-user/
+answer_type: ordered_list
+unanswerable: false
+reference_query: |
+  -- Order successful IAM creations by their distinct CloudTrail seconds.
+  SELECT json_extract_string(event->>'$.api.request.data', '$.userName')
+  FROM events
+  WHERE CAST(time AS DATE) = DATE '2023-07-10'
+    AND event->>'$.api.service.name' = 'iam.amazonaws.com'
+    AND event->>'$.api.operation' = 'CreateUser'
+    AND event->>'$.status_id' = '1'
+  ORDER BY time
+keys: {"default": ["stratus-red-team-nmfalu-gfjyeaypjt", "stratus-red-team-backdoor-u-user", "malicious-iam-user", "stratus-red-team-login-profile-user"]}
+derivation: {script: derivations/takeover-01.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE (event->>'$.api.operation') = 'CreateUser'
+      AND json_extract_string(event->>'$.api.request.data', '$.userName') = 'stratus-red-team-nmfalu-gfjyeaypjt'
+typed_path:
+  - tool: search_events
+    args:
+      where: [{field: action, op: eq, value: CreateUser}]
+      fields: [api.operation, status_id, api.request.data]
+needs_sql: false

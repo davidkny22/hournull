@@ -1,0 +1,71 @@
+id: deface-02
+incident: web-defacement
+dataset: botsv1
+wording: "Which address tried many different passwords on the administrator login of imreallynotbatman.com?"
+source:
+  title: "Boss of the SOC v1, question 108"
+  url: https://github.com/splunk/botsv1
+  official_answer: ["23.22.63.114"]
+answer_type: ip_set
+unanswerable: false
+reference_query: |
+  -- A repeated submission of one password does not establish guessing.
+  WITH requests AS (
+    SELECT hz_event_id, time, src_ip, action, event->'$.unmapped' AS extras
+    FROM events
+    WHERE class_uid = 4002 AND split_part(domain, ':', 1) = 'imreallynotbatman.com'
+      AND url LIKE '%/joomla/administrator/index.php'
+      AND event->>'$.metadata.product.name' = 'splunk-stream'
+      AND action = 'POST'
+  ), bodies AS (
+    -- Stream numbers these fields differently in each request. Match their names.
+    SELECT hz_event_id, time, src_ip, action,
+           max(item.value->>'$.value') FILTER (WHERE item.value->>'$.name' = 'src_content') AS body
+    FROM requests, json_each(extras) AS item
+    GROUP BY hz_event_id, time, src_ip, action
+  ), attempts AS (
+    SELECT time, src_ip, regexp_extract(body, '(^|&)passwd=([^&]+)', 2) AS password
+    FROM bodies
+    WHERE action = 'POST' AND regexp_matches(body, '(^|&)task=login(&|$)')
+      AND regexp_matches(body, '(^|&)passwd=[^&]+')
+  )
+  SELECT src_ip FROM attempts
+  GROUP BY src_ip HAVING count(DISTINCT password) > 1
+keys: {"default": ["23.22.63.114"], "windows-security": ["23.22.63.114"]}
+derivation: {script: derivations/deface-02.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 4002 AND split_part(domain, ':', 1) = 'imreallynotbatman.com'
+      AND action = 'POST' AND url LIKE '%/joomla/administrator/index.php'
+    ORDER BY time, hz_event_id LIMIT 3
+typed_path:
+  - tool: top_values
+    args:
+      classes: [http_activity]
+      k: 10
+      field: url
+      where:
+        - {field: action, op: eq, value: POST}
+  - tool: top_values
+    args:
+      classes: [http_activity]
+      field: src_ip
+      where:
+        - {field: url, op: eq, value: http://imreallynotbatman.com/joomla/administrator/index.php}
+        - {field: action, op: eq, value: POST}
+  - tool: count_by
+    args:
+      classes: [http_activity]
+      field: time
+      where:
+        - {field: url, op: eq, value: http://imreallynotbatman.com/joomla/administrator/index.php}
+        - {field: action, op: eq, value: POST}
+  - tool: search_events
+    args:
+      classes: [http_activity]
+      time_to: "2016-08-10T21:45:11Z"
+      where:
+        - {field: url, op: eq, value: http://imreallynotbatman.com/joomla/administrator/index.php}
+        - {field: action, op: eq, value: POST}
+needs_sql: false

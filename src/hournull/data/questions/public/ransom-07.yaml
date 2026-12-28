@@ -1,0 +1,39 @@
+id: ransom-07
+incident: ransomware
+dataset: botsv1
+wording: "Which file server was we8105desk connected to during the ransomware outbreak on 24 August 2016? Give its address."
+source:
+  title: "Boss of the SOC v1, question 206"
+  url: https://github.com/splunk/botsv1
+  official_answer: ["192.168.250.20"]
+answer_type: ip_set
+unanswerable: false
+reference_query: |
+  -- Use the workstation's own SMB connections, excluding scans from other hosts.
+  SELECT DISTINCT dst_ip FROM events
+  WHERE class_uid = 4001 AND action = '3' AND host = 'we8105desk'
+    AND CAST(time AS DATE) = DATE '2016-08-24'
+    AND (event->>'$.dst_endpoint.port') = '445'
+    AND lower(event->>'$.connection_info.protocol_name') = 'tcp'
+    AND split_part(lower(event->>'$.src_endpoint.hostname'), '.', 1) = host
+keys: {"default": ["192.168.250.20"], "windows-security": ["192.168.250.20"]}
+derivation: {script: derivations/ransom-07.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 4001 AND host = 'we8105desk' AND process = 'System'
+      AND time BETWEEN '2016-08-24 16:48:21' AND '2016-08-24 17:15:12'
+      AND (event->>'$.dst_endpoint.port') = '445'
+typed_path:
+  - tool: search_events
+    args:
+      classes: ["network_activity"]
+      time_from: "2016-08-24T16:48:21Z"
+      time_to: "2016-08-24T17:15:12Z"
+      where:
+        - {field: "host", op: "eq", value: "we8105desk"}
+        - {field: "process", op: "eq", value: "System"}
+        - {field: "dst_ip", op: "prefix", value: "192.168.250."}
+        - {field: "src_ip", op: "eq", value: "192.168.250.100"}
+        - {field: "dst_ip", op: "ne", value: "192.168.250.255"}
+needs_sql: false

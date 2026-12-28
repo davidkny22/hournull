@@ -1,0 +1,39 @@
+id: takeover-05
+incident: cloud-credential-abuse
+dataset: invictus-aws
+wording: "When did a user created on 10 July 2023 first sign in to the console, in UTC?"
+source:
+  title: "Stratus Red Team: Console Login without MFA"
+  url: https://stratus-red-team.cloud/attack-techniques/AWS/aws.initial-access.console-login-without-mfa/
+answer_type: timestamp
+unanswerable: false
+time_resolution: "1s"
+reference_query: |
+  -- Match successful console logins to the new account in the same AWS tenant.
+  WITH created AS (
+    SELECT time, json_extract_string(event->>'$.api.request.data', '$.userName') AS username,
+           event->>'$.cloud.account.uid' AS account
+    FROM events
+    WHERE CAST(time AS DATE) = DATE '2023-07-10'
+      AND event->>'$.api.service.name' = 'iam.amazonaws.com'
+      AND event->>'$.api.operation' = 'CreateUser'
+      AND event->>'$.status_id' = '1'
+  )
+  SELECT min(e.time)
+  FROM events e JOIN created c
+    ON (event->>'$.user.name') = c.username
+   AND (event->>'$.user.account.uid') = c.account AND e.time >= c.time
+  WHERE event->>'$.api.operation' = 'ConsoleLogin'
+    AND event->>'$.status_id' = '1'
+keys: {"default": "2023-07-10T12:23:15Z"}
+derivation: {script: derivations/takeover-05.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE (event->>'$.api.operation') = 'ConsoleLogin'
+typed_path:
+  - tool: search_events
+    args:
+      where: [{field: action, op: in, value: [CreateUser, ConsoleLogin, CreateLoginProfile]}]
+      fields: [api.operation, status_id, api.request.data, user.name, cloud.account.uid]
+needs_sql: false

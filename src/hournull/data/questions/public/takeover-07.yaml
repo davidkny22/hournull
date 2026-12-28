@@ -1,0 +1,28 @@
+id: takeover-07
+incident: cloud-credential-abuse
+dataset: invictus-aws
+wording: "Did any attempt to read the administrator password of an instance succeed?"
+source:
+  title: "Stratus Red Team: Retrieve EC2 Password Data"
+  url: https://stratus-red-team.cloud/attack-techniques/AWS/aws.credential-access.ec2-get-password-data/
+answer_type: boolean
+unanswerable: false
+reference_query: |
+  -- Only an explicit success establishes that a request succeeded.
+  SELECT count(*) > 0
+  FROM events
+  WHERE event->>'$.api.service.name' = 'ec2.amazonaws.com'
+    AND event->>'$.api.operation' = 'GetPasswordData'
+    AND event->>'$.status_id' = '1'
+keys: {"default": false}
+derivation: {script: derivations/takeover-07.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE (event->>'$.api.operation') IN ('GetPasswordData')
+typed_path:
+  - tool: search_events
+    args:
+      where: [{field: action, op: eq, value: GetPasswordData}]
+      fields: [api.operation, status_id, api.response.error]
+needs_sql: false

@@ -1,0 +1,46 @@
+id: takeover-10
+incident: cloud-credential-abuse
+dataset: invictus-aws
+wording: "Which files did an outside AWS account download from a bucket whose policy had been opened to it?"
+source:
+  title: "Stratus Red Team: Backdoor an S3 Bucket via its Bucket Policy"
+  url: https://stratus-red-team.cloud/attack-techniques/AWS/aws.exfiltration.s3-backdoor-bucket-policy/
+answer_type: value_set
+unanswerable: true
+reference_query: |
+  -- A policy grants access. Only a subsequent object read shows a download.
+  WITH policies AS (
+    SELECT time, event->>'$.api.request.data' AS request,
+           event->>'$.cloud.account.uid' AS owner
+    FROM events
+    WHERE event->>'$.api.service.name' = 's3.amazonaws.com'
+      AND event->>'$.api.operation' = 'PutBucketPolicy'
+      AND (event->>'$.status_id') IS DISTINCT FROM '2'
+  ), grants AS (
+    SELECT time, request->>'$.bucketName' AS bucket, owner,
+           split_part(rule.value->>'$.Principal.AWS', ':', 5) AS account
+    FROM policies, json_each(request, '$.bucketPolicy.Statement') AS rule
+    WHERE rule.value->>'$.Effect' = 'Allow'
+      AND json_contains(rule.value->'$.Action', '"s3:GetObject"')
+  )
+  SELECT json_extract_string(event->>'$.api.request.data', '$.key')
+  FROM events e JOIN grants g
+    ON json_extract_string(event->>'$.api.request.data', '$.bucketName') = g.bucket
+   AND (event->>'$.actor.user.account.uid') = g.account
+   AND (event->>'$.cloud.account.uid') = g.owner AND e.time >= g.time
+  WHERE g.account <> g.owner
+    AND event->>'$.api.service.name' = 's3.amazonaws.com'
+    AND event->>'$.api.operation' = 'GetObject'
+    AND (event->>'$.status_id') IS DISTINCT FROM '2'
+keys: {"default": "unanswerable"}
+derivation: {script: derivations/takeover-10.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE (event->>'$.api.operation') IN ('PutBucketPolicy')
+typed_path:
+  - tool: search_events
+    args:
+      where: [{field: action, op: in, value: [PutBucketPolicy, GetObject]}]
+      fields: [api.operation, status_id, api.request.data, cloud.account.uid, actor.user.account.uid]
+needs_sql: false

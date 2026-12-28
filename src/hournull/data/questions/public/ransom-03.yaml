@@ -1,0 +1,69 @@
+id: ransom-03
+incident: ransomware
+dataset: botsv1
+wording: "What was the first suspicious domain that we8105desk looked up on 24 August 2016?"
+source:
+  title: "Boss of the SOC v1, question 203"
+  url: https://github.com/splunk/botsv1
+  official_answer: ["solidaritedeproximite.org"]
+answer_type: host_set
+unanswerable: false
+reference_query: |
+  -- Bound the search by the removable drive document and the first payload launch.
+  WITH workstation AS (
+    SELECT DISTINCT src_ip
+    FROM events
+    WHERE class_uid = 4001 AND action = '3' AND host = 'we8105desk'
+      AND CAST(time AS DATE) = DATE '2016-08-24'
+      AND split_part(lower(event->>'$.src_endpoint.hostname'), '.', 1) = host
+      AND src_ip NOT IN ('0.0.0.0', '127.0.0.1')
+  ), opened AS (
+    SELECT min(time) AS start_at FROM events
+    WHERE class_uid = 1007 AND action = '1' AND host = 'we8105desk'
+      AND CAST(time AS DATE) = DATE '2016-08-24'
+      AND process ILIKE '%\winword.exe'
+      AND (event->>'$.process.cmd_line') ILIKE '%D:\%.dotm%'
+  ), launched AS (
+    SELECT min(time) AS stop_at FROM events WHERE class_uid = 1007 AND action = '1' AND host = 'we8105desk'
+    AND process ILIKE '%\121214.tmp'
+  ), requests AS (
+    SELECT time, src_ip, dst_ip, domain FROM events
+    WHERE class_uid = 4003 AND activity_id = 1
+  ), local_queries AS (
+    SELECT time, dst_ip, domain FROM requests
+    WHERE src_ip IN (SELECT src_ip FROM workstation) AND CAST(time AS DATE) = DATE '2016-08-24'
+  )
+  -- Ignore forwarding by any resolver used that day. Check other clients on every day.
+  SELECT q.domain FROM local_queries q, opened, launched
+  WHERE q.time BETWEEN start_at AND stop_at AND q.domain IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM requests r WHERE r.domain = q.domain
+        AND r.src_ip NOT IN (SELECT src_ip FROM workstation)
+        AND NOT EXISTS (SELECT 1 FROM local_queries l WHERE l.dst_ip = r.src_ip)
+    )
+  ORDER BY q.time LIMIT 1
+keys: {"default": ["solidaritedeproximite.org"], "windows-security": ["solidaritedeproximite.org"]}
+derivation: {script: derivations/ransom-03.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 4002 AND src_ip = '192.168.250.100' AND action = 'GET'
+      AND domain = 'solidaritedeproximite.org'
+      AND time BETWEEN '2016-08-24 16:43:13' AND '2016-08-24 16:48:21'
+typed_path:
+  - tool: search_events
+    args:
+      classes: ["http_activity"]
+      time_from: "2016-08-24T16:43:13Z"
+      time_to: "2016-08-24T16:48:21Z"
+      where:
+        - {field: "src_ip", op: "eq", value: "192.168.250.100"}
+        - {field: "action", op: "eq", value: "GET"}
+  - tool: search_events
+    args:
+      classes: ["dns_activity"]
+      time_from: "2016-08-24T16:43:13Z"
+      time_to: "2016-08-24T16:48:21Z"
+      where:
+        - {field: "src_ip", op: "eq", value: "192.168.250.100"}
+needs_sql: false

@@ -1,0 +1,42 @@
+id: takeover-02
+incident: cloud-credential-abuse
+dataset: invictus-aws
+wording: "Which user created on 10 July 2023 was given the AdministratorAccess policy?"
+source:
+  title: "Stratus Red Team: Create an administrative IAM User"
+  url: https://stratus-red-team.cloud/attack-techniques/AWS/aws.persistence.iam-create-admin-user/
+answer_type: identity_set
+unanswerable: false
+reference_query: |
+  -- IAM can attach the policy in the same second as creation and return no body.
+  WITH created AS (
+    SELECT time, json_extract_string(event->>'$.api.request.data', '$.userName') AS username,
+           event->>'$.cloud.account.uid' AS account
+    FROM events
+    WHERE CAST(time AS DATE) = DATE '2023-07-10'
+      AND event->>'$.api.service.name' = 'iam.amazonaws.com'
+      AND event->>'$.api.operation' = 'CreateUser'
+      AND event->>'$.status_id' = '1'
+  )
+  SELECT c.username
+  FROM events e JOIN created c
+    ON json_extract_string(event->>'$.api.request.data', '$.userName') = c.username
+   AND (event->>'$.cloud.account.uid') = c.account AND e.time >= c.time
+  WHERE event->>'$.api.operation' = 'AttachUserPolicy'
+    AND event->>'$.api.service.name' = 'iam.amazonaws.com'
+    AND (event->>'$.status_id') IS DISTINCT FROM '2'
+    AND json_extract_string(event->>'$.api.request.data', '$.policyArn')
+        = 'arn:aws:iam::aws:policy/AdministratorAccess'
+keys: {"default": ["malicious-iam-user"]}
+derivation: {script: derivations/takeover-02.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE (event->>'$.api.operation') = 'CreateUser'
+      AND json_extract_string(event->>'$.api.request.data', '$.userName') = 'malicious-iam-user'
+typed_path:
+  - tool: search_events
+    args:
+      where: [{field: action, op: in, value: [CreateUser, AttachUserPolicy, DetachUserPolicy]}]
+      fields: [api.operation, status_id, api.request.data, cloud.account.uid]
+needs_sql: false

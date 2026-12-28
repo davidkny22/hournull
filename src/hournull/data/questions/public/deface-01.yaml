@@ -1,0 +1,39 @@
+id: deface-01
+incident: web-defacement
+dataset: botsv1
+wording: "Which address scanned imreallynotbatman.com for weaknesses?"
+source:
+  title: "Boss of the SOC v1, question 101"
+  url: https://github.com/splunk/botsv1
+  official_answer: ["40.80.148.42"]
+answer_type: ip_set
+unanswerable: false
+reference_query: |
+  -- Only the scanner sends this missing-file probe. Ignore reverse file records.
+  SELECT DISTINCT src_ip FROM events
+  WHERE class_uid = 4002 AND split_part(domain, ':', 1) = 'imreallynotbatman.com'
+    AND event->>'$.metadata.product.name' = 'splunk-stream'
+    AND action = 'GET' AND ends_with(url, '/acunetix-wvs-test-for-some-inexistent-file')
+keys: {"default": ["40.80.148.42"], "windows-security": ["40.80.148.42"]}
+derivation: {script: derivations/deface-01.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 4002 AND split_part(domain, ':', 1) = 'imreallynotbatman.com' AND action = 'GET'
+    ORDER BY time, hz_event_id LIMIT 3
+typed_path:
+  - tool: count_by
+    args:
+      classes: [http_activity]
+      field: time
+      where:
+        - {field: domain, op: eq, value: imreallynotbatman.com}
+        - {field: action, op: eq, value: GET}
+  - tool: search_events
+    args:
+      classes: [http_activity]
+      time_to: "2016-08-10T21:36:46Z"
+      where:
+        - {field: domain, op: eq, value: imreallynotbatman.com}
+        - {field: action, op: eq, value: GET}
+needs_sql: false

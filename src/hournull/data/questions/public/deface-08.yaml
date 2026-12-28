@@ -1,0 +1,60 @@
+id: deface-08
+incident: web-defacement
+dataset: botsv1
+wording: "From which host name did the web server fetch the image that defaced the site?"
+source:
+  title: "Boss of the SOC v1, question 105"
+  url: https://github.com/splunk/botsv1
+  official_answer: ["prankglassinebracket.jumpingcrab.com"]
+answer_type: host_set
+unanswerable: false
+reference_query: |
+  -- Only count successful image requests sent by the site server itself.
+  WITH servers AS (
+    SELECT DISTINCT dst_ip FROM events
+    WHERE class_uid = 4002 AND split_part(domain, ':', 1) = 'imreallynotbatman.com'
+      AND action = 'GET' AND event->>'$.metadata.product.name' = 'splunk-stream'
+  )
+  SELECT DISTINCT split_part(domain, ':', 1) FROM events
+  WHERE class_uid = 4002 AND action = 'GET' AND event->>'$.metadata.product.name' = 'splunk-stream'
+    AND src_ip IN (SELECT dst_ip FROM servers)
+    AND event->>'$.http_response.code' = '200'
+    AND regexp_matches(url, '(?i)[.](jpe?g|png|gif)([?]|$)')
+keys: {"default": ["prankglassinebracket.jumpingcrab.com"], "windows-security": ["prankglassinebracket.jumpingcrab.com"]}
+derivation: {script: derivations/deface-08.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 4002 AND src_ip = '192.168.250.70' AND action = 'GET'
+      AND url LIKE '%.jpeg'
+    ORDER BY time, hz_event_id LIMIT 3
+typed_path:
+  - tool: top_values
+    args:
+      classes: [http_activity]
+      k: 1
+      field: domain
+      where:
+        - {field: action, op: eq, value: GET}
+  - tool: top_values
+    args:
+      classes: [http_activity]
+      field: dst_ip
+      where:
+        - {field: domain, op: eq, value: imreallynotbatman.com}
+        - {field: action, op: eq, value: GET}
+  - tool: top_values
+    args:
+      classes: [http_activity]
+      field: url
+      where:
+        - {field: src_ip, op: eq, value: 192.168.250.70}
+        - {field: action, op: eq, value: GET}
+  - tool: search_events
+    args:
+      classes: [http_activity]
+      where:
+        - {field: src_ip, op: eq, value: 192.168.250.70}
+        - {field: action, op: eq, value: GET}
+        - {field: url, op: contains, value: .jpeg}
+needs_sql: false

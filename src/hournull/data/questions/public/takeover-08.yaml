@@ -1,0 +1,35 @@
+id: takeover-08
+incident: cloud-credential-abuse
+dataset: invictus-aws
+wording: "With which outside AWS account was a database snapshot shared? Give the account number."
+source:
+  title: "Stratus Red Team: Exfiltrate RDS Snapshot by Sharing"
+  url: https://stratus-red-team.cloud/attack-techniques/AWS/aws.exfiltration.rds-share-snapshot/
+answer_type: value_set
+unanswerable: false
+reference_query: |
+  -- A restore grant adds an account. Revocations and public grants do not qualify.
+  WITH grants AS (
+    SELECT event->>'$.api.request.data' AS request,
+           event->>'$.cloud.account.uid' AS owner
+    FROM events
+    WHERE event->>'$.api.service.name' = 'rds.amazonaws.com'
+      AND event->>'$.api.operation' = 'ModifyDBSnapshotAttribute'
+      AND event->>'$.status_id' = '1'
+  )
+  SELECT recipient.value ->> '$'
+  FROM grants, json_each(request, '$.valuesToAdd') AS recipient
+  WHERE request->>'$.attributeName' = 'restore'
+    AND (recipient.value ->> '$') NOT IN (owner, 'all')
+keys: {"default": ["193672423079"]}
+derivation: {script: derivations/takeover-08.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE (event->>'$.api.operation') = 'ModifyDBSnapshotAttribute'
+typed_path:
+  - tool: search_events
+    args:
+      where: [{field: action, op: in, value: [CreateDBSnapshot, ModifyDBSnapshotAttribute]}]
+      fields: [api.operation, status_id, api.request.data, cloud.account.uid]
+needs_sql: false

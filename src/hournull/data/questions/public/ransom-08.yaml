@@ -1,0 +1,28 @@
+id: ransom-08
+incident: ransomware
+dataset: botsv1
+wording: "Did 121214.tmp run on any computer other than we8105desk?"
+source:
+  title: "NIST SP 800-61 Rev. 3"
+  url: https://csrc.nist.gov/pubs/sp/800/61/r3/final
+answer_type: boolean
+unanswerable: false
+reference_query: |
+  -- Only launches on a different host count. A command mentioning the file does not.
+  SELECT count(*) > 0 FROM events
+  WHERE class_uid = 1007 AND action IN ('1', '4688')
+    AND (event->>'$.process.path') ILIKE '%\121214.tmp'
+    AND host <> 'we8105desk'
+keys: {"default": false, "windows-security": false}
+derivation: {script: derivations/ransom-08.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 1007 AND process ILIKE '%\121214.tmp'
+typed_path:
+  - tool: search_events
+    args:
+      classes: ["process_activity"]
+      where:
+        - {field: "process", op: "contains", value: "121214.tmp"}
+needs_sql: false

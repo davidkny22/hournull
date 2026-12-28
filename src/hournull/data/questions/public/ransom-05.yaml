@@ -1,0 +1,38 @@
+id: ransom-05
+incident: ransomware
+dataset: botsv1
+wording: "When did the program 121214.tmp first start on we8105desk, in UTC?"
+source:
+  title: "Boss of the SOC v1, question 208"
+  url: https://github.com/splunk/botsv1
+answer_type: timestamp
+unanswerable: false
+time_resolution: "1s"
+reference_query: |
+  -- Use the first Sysmon launch, excluding termination and parent references.
+  SELECT min(time) FROM events
+  WHERE class_uid = 1007 AND action = '1' AND host = 'we8105desk'
+    AND process ILIKE '%\121214.tmp'
+keys: {"default": "2016-08-24T16:48:21.786717Z", "windows-security": "2016-08-24T16:48:21.786717Z"}
+derivation: {script: derivations/ransom-05.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 1007 AND host = 'we8105desk' AND process ILIKE '%\121214.tmp'
+      AND time BETWEEN '2016-08-24 16:48:21' AND '2016-08-24 16:48:22'
+typed_path:
+  - tool: search_events
+    args:
+      classes: ["process_activity"]
+      time_from: "2016-08-24T16:48:21Z"
+      time_to: "2016-08-24T16:48:22Z"
+      where:
+        - {field: "host", op: "eq", value: "we8105desk"}
+  - tool: search_events
+    args:
+      classes: ["process_activity"]
+      where:
+        - {field: "host", op: "eq", value: "we8105desk"}
+        - {field: "process", op: "contains", value: "121214.tmp"}
+        - {field: "action", op: "eq", value: "1"}
+needs_sql: false

@@ -1,0 +1,72 @@
+id: deface-07
+incident: web-defacement
+dataset: botsv1
+wording: "Did the executable file that was uploaded to the web server of imreallynotbatman.com run there?"
+source:
+  title: "NIST SP 800-61 Rev. 3"
+  url: https://csrc.nist.gov/pubs/sp/800/61/r3/final
+answer_type: boolean
+unanswerable: false
+reference_query: |
+  -- IIS ties the receiving address to a machine. Sysmon event 1 records a launch.
+  WITH uploads AS (
+    SELECT time, dst_ip, event->>'$.file.name' AS filename
+    FROM events
+    WHERE class_uid = 4002 AND split_part(domain, ':', 1) = 'imreallynotbatman.com'
+    AND action = 'POST' AND (event->>'$.file.name') ILIKE '%.exe'
+      AND NOT starts_with(event->>'$.file.name', '/')
+  ), servers AS (
+    SELECT DISTINCT host, dst_ip FROM events
+    WHERE class_uid = 4002 AND event->>'$.metadata.product.name' = 'iis'
+  )
+  SELECT count(*) > 0
+  FROM uploads u JOIN servers s ON u.dst_ip = s.dst_ip
+  JOIN events p ON p.host = s.host AND p.time > u.time
+  WHERE p.class_uid = 1007 AND p.action = '1'
+    AND ends_with(lower(p.process), '\' || lower(u.filename))
+keys: {"default": true, "windows-security": true}
+derivation: {script: derivations/deface-07.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 1007 AND host = 'we1149srv' AND action = '1'
+      AND process ILIKE '%\3791.exe'
+typed_path:
+  - tool: top_values
+    args:
+      classes: [http_activity]
+      k: 10
+      field: url
+      where:
+        - {field: action, op: eq, value: POST}
+  - tool: top_values
+    args:
+      classes: [http_activity]
+      field: src_ip
+      where:
+        - {field: url, op: eq, value: http://imreallynotbatman.com/joomla/administrator/index.php}
+        - {field: action, op: eq, value: POST}
+  - tool: search_events
+    args:
+      classes: [http_activity]
+      fields: [file.name, dst_endpoint.ip]
+      where:
+        - {field: url, op: eq, value: http://imreallynotbatman.com/joomla/administrator/index.php}
+        - {field: action, op: eq, value: POST}
+        - {field: src_ip, op: eq, value: 40.80.148.42}
+  - tool: top_values
+    args:
+      classes: [http_activity]
+      field: host
+      where:
+        - {field: url, op: eq, value: /joomla/administrator/index.php}
+        - {field: action, op: eq, value: POST}
+        - {field: dst_ip, op: eq, value: 192.168.250.70}
+  - tool: search_events
+    args:
+      classes: [process_activity]
+      time_from: "2016-08-10T21:52:47Z"
+      where:
+        - {field: host, op: eq, value: we1149srv}
+        - {field: process, op: contains, value: 3791.exe}
+needs_sql: false

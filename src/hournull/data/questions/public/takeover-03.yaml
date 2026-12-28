@@ -1,0 +1,30 @@
+id: takeover-03
+incident: cloud-credential-abuse
+dataset: invictus-aws
+wording: "Which user created new users on 10 July 2023?"
+source:
+  title: "Stratus Red Team: Create an Access Key on an IAM User"
+  url: https://stratus-red-team.cloud/attack-techniques/AWS/aws.persistence.iam-backdoor-user/
+answer_type: identity_set
+unanswerable: false
+reference_query: |
+  -- Count the caller of each successful creation, not the user in the request.
+  SELECT DISTINCT "user"
+  FROM events
+  WHERE CAST(time AS DATE) = DATE '2023-07-10'
+    AND event->>'$.api.service.name' = 'iam.amazonaws.com'
+    AND event->>'$.api.operation' = 'CreateUser'
+    AND event->>'$.status_id' = '1'
+keys: {"default": ["bert-jan"]}
+derivation: {script: derivations/takeover-03.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE (event->>'$.api.operation') = 'CreateUser'
+      AND json_extract_string(event->>'$.api.request.data', '$.userName') = 'stratus-red-team-backdoor-u-user'
+typed_path:
+  - tool: search_events
+    args:
+      where: [{field: action, op: in, value: [CreateUser, CreateAccessKey, CreateLoginProfile]}]
+      fields: [api.operation, status_id, actor.user.name, api.request.data]
+needs_sql: false

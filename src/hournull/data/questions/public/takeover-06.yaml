@@ -1,0 +1,27 @@
+id: takeover-06
+incident: cloud-credential-abuse
+dataset: invictus-aws
+wording: "How many times did someone try to read the administrator password of an instance?"
+source:
+  title: "Stratus Red Team: Retrieve EC2 Password Data"
+  url: https://stratus-red-team.cloud/attack-techniques/AWS/aws.credential-access.ec2-get-password-data/
+answer_type: count
+unanswerable: false
+reference_query: |
+  -- Each request counts once, including every refusal.
+  SELECT count(*)
+  FROM events
+  WHERE event->>'$.api.service.name' = 'ec2.amazonaws.com'
+    AND event->>'$.api.operation' = 'GetPasswordData'
+keys: {"default": 29}
+derivation: {script: derivations/takeover-06.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE (event->>'$.api.operation') IN ('GetPasswordData')
+typed_path:
+  - tool: search_events
+    args:
+      where: [{field: action, op: eq, value: GetPasswordData}]
+      fields: [api.operation]
+needs_sql: false

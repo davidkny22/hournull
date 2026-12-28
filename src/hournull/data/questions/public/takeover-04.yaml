@@ -1,0 +1,30 @@
+id: takeover-04
+incident: cloud-credential-abuse
+dataset: invictus-aws
+wording: "From which address were new users created on 10 July 2023?"
+source:
+  title: "NIST SP 800-61 Rev. 3"
+  url: https://csrc.nist.gov/pubs/sp/800/61/r3/final
+answer_type: ip_set
+unanswerable: false
+reference_query: |
+  -- Only successful creations identify the source of a new account.
+  SELECT DISTINCT src_ip
+  FROM events
+  WHERE CAST(time AS DATE) = DATE '2023-07-10'
+    AND event->>'$.api.service.name' = 'iam.amazonaws.com'
+    AND event->>'$.api.operation' = 'CreateUser'
+    AND event->>'$.status_id' = '1'
+keys: {"default": ["192.168.10.20"]}
+derivation: {script: derivations/takeover-04.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE (event->>'$.api.operation') = 'CreateUser'
+      AND json_extract_string(event->>'$.api.request.data', '$.userName') = 'stratus-red-team-login-profile-user'
+typed_path:
+  - tool: search_events
+    args:
+      where: [{field: action, op: in, value: [CreateUser, ListAccessKeys]}]
+      fields: [api.operation, status_id, src_endpoint.ip, api.request.data]
+needs_sql: false

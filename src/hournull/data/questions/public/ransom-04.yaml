@@ -1,0 +1,44 @@
+id: ransom-04
+incident: ransomware
+dataset: botsv1
+wording: "Which file downloaded by we8105desk held the ransomware's encryption code? Give its file name."
+source:
+  title: "Boss of the SOC v1, question 210"
+  url: https://github.com/splunk/botsv1
+  official_answer: ["mhtr.jpg"]
+answer_type: value_set
+unanswerable: false
+reference_query: |
+  -- Match successful downloads to the script host's web connections before launch.
+  -- Exclude failed requests and traffic to unrelated servers.
+  WITH connections AS (
+    SELECT src_ip, dst_ip FROM events
+    WHERE class_uid = 4001 AND host = 'we8105desk' AND action = '3'
+      AND process ILIKE '%\wscript.exe' AND (event->>'$.dst_endpoint.port') = '80'
+      AND CAST(time AS DATE) = DATE '2016-08-24'
+  ), launched AS (
+    SELECT min(time) AS stop_at FROM events WHERE class_uid = 1007 AND action = '1' AND host = 'we8105desk'
+    AND process ILIKE '%\121214.tmp'
+  )
+  SELECT DISTINCT regexp_extract(split_part(url, '?', 1), '[^/]+$')
+  FROM events e JOIN connections c ON e.src_ip = c.src_ip AND e.dst_ip = c.dst_ip
+  CROSS JOIN launched
+  WHERE class_uid = 4002 AND action = 'GET' AND CAST(time AS DATE) = DATE '2016-08-24'
+    AND time < stop_at AND (event->>'$.http_response.code') IN ('200', '206')
+keys: {"default": ["mhtr.jpg"], "windows-security": ["mhtr.jpg"]}
+derivation: {script: derivations/ransom-04.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 4002 AND src_ip = '192.168.250.100'
+      AND action = 'GET' AND (event->>'$.http_response.code') IN ('200', '206')
+      AND time BETWEEN '2016-08-24 16:48:12' AND '2016-08-24 16:48:22'
+typed_path:
+  - tool: search_events
+    args:
+      classes: ["http_activity"]
+      time_from: "2016-08-24T16:48:12Z"
+      time_to: "2016-08-24T16:48:22Z"
+      where:
+        - {field: "src_ip", op: "eq", value: "192.168.250.100"}
+needs_sql: false

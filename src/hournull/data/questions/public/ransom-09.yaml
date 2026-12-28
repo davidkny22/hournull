@@ -1,0 +1,55 @@
+id: ransom-09
+incident: ransomware
+dataset: botsv1
+wording: "To which full domain name did the ransomware send the user at the end?"
+source:
+  title: "Boss of the SOC v1, question 202"
+  url: https://github.com/splunk/botsv1
+  official_answer: ["cerberhhyed5frqa.xmfir0.win"]
+answer_type: host_set
+unanswerable: false
+reference_query: |
+  -- Use Stream request starts. A delayed reply to a browser lookup can follow the note.
+  WITH workstation AS (
+    SELECT DISTINCT src_ip
+    FROM events
+    WHERE class_uid = 4001 AND action = '3' AND host = 'we8105desk'
+      AND CAST(time AS DATE) = DATE '2016-08-24'
+      AND split_part(lower(event->>'$.src_endpoint.hostname'), '.', 1) = host
+      AND src_ip NOT IN ('0.0.0.0', '127.0.0.1')
+  ), note AS (
+    SELECT min(time) AS shown FROM events
+    WHERE class_uid = 1007 AND action = '1' AND host = 'we8105desk'
+      AND process ILIKE '%\wscript.exe'
+      AND (event->>'$.process.cmd_line') ILIKE '%\# DECRYPT MY FILES #.vbs%'
+  )
+  SELECT domain FROM events, note
+  WHERE class_uid = 4003 AND activity_id = 1 AND time >= shown
+    AND src_ip IN (SELECT src_ip FROM workstation)
+    AND (event->>'$.metadata.log_name') = 'stream:dns'
+  ORDER BY time LIMIT 1
+keys: {"default": ["cerberhhyed5frqa.xmfir0.win"], "windows-security": ["cerberhhyed5frqa.xmfir0.win"]}
+derivation: {script: derivations/ransom-09.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 1007 AND host = 'we8105desk' AND action = '1'
+      AND process ILIKE '%\wscript.exe'
+      AND (event->>'$.process.cmd_line') ILIKE '%\# DECRYPT MY FILES #.vbs%'
+typed_path:
+  - tool: search_events
+    args:
+      classes: ["process_activity"]
+      time_from: "2016-08-24T17:15:11Z"
+      time_to: "2016-08-24T17:15:13Z"
+      where:
+        - {field: "host", op: "eq", value: "we8105desk"}
+        - {field: "process", op: "contains", value: "wscript.exe"}
+  - tool: search_events
+    args:
+      classes: ["dns_activity"]
+      time_from: "2016-08-24T17:15:12Z"
+      time_to: "2016-08-24T17:15:13Z"
+      where:
+        - {field: "src_ip", op: "eq", value: "192.168.250.100"}
+needs_sql: false

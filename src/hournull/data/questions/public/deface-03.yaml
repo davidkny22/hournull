@@ -1,0 +1,42 @@
+id: deface-03
+incident: web-defacement
+dataset: botsv1
+wording: "How many different passwords were tried on the administrator login of imreallynotbatman.com, from all addresses together?"
+source:
+  title: "Boss of the SOC v1, question 119"
+  url: https://github.com/splunk/botsv1
+  official_answer: 412
+answer_type: count
+unanswerable: false
+reference_query: |
+  -- Count distinct submitted passwords across clients, including the successful one.
+  WITH requests AS (
+    SELECT hz_event_id, time, src_ip, action, event->'$.unmapped' AS extras
+    FROM events
+    WHERE class_uid = 4002 AND split_part(domain, ':', 1) = 'imreallynotbatman.com'
+      AND url LIKE '%/joomla/administrator/index.php'
+      AND event->>'$.metadata.product.name' = 'splunk-stream'
+      AND action = 'POST'
+  ), bodies AS (
+    -- Stream numbers these fields differently in each request. Match their names.
+    SELECT hz_event_id, time, src_ip, action,
+           max(item.value->>'$.value') FILTER (WHERE item.value->>'$.name' = 'src_content') AS body
+    FROM requests, json_each(extras) AS item
+    GROUP BY hz_event_id, time, src_ip, action
+  ), attempts AS (
+    SELECT time, src_ip, regexp_extract(body, '(^|&)passwd=([^&]+)', 2) AS password
+    FROM bodies
+    WHERE action = 'POST' AND regexp_matches(body, '(^|&)task=login(&|$)')
+      AND regexp_matches(body, '(^|&)passwd=[^&]+')
+  )
+  SELECT count(DISTINCT password) FROM attempts
+keys: {"default": 412, "windows-security": 412}
+derivation: {script: derivations/deface-03.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 4002 AND split_part(domain, ':', 1) = 'imreallynotbatman.com'
+      AND action = 'POST' AND url LIKE '%/joomla/administrator/index.php'
+    ORDER BY time, hz_event_id LIMIT 6
+# Passwords are in request bodies. Typed counts group only indexed columns.
+needs_sql: true

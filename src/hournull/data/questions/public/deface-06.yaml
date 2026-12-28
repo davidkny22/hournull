@@ -1,0 +1,34 @@
+id: deface-06
+incident: web-defacement
+dataset: botsv1
+wording: "Which executable file was uploaded to the web server of imreallynotbatman.com? Give its file name."
+source:
+  title: "Boss of the SOC v1, question 109"
+  url: https://github.com/splunk/botsv1
+  official_answer: ["3791.exe"]
+answer_type: value_set
+unanswerable: false
+reference_query: |
+  -- Take the multipart file name on a POST, excluding requested paths and downloads.
+  SELECT DISTINCT event->>'$.file.name' FROM events
+  WHERE class_uid = 4002 AND split_part(domain, ':', 1) = 'imreallynotbatman.com'
+    AND action = 'POST' AND (event->>'$.file.name') ILIKE '%.exe'
+    AND NOT starts_with(event->>'$.file.name', '/')
+keys: {"default": ["3791.exe"], "windows-security": ["3791.exe"]}
+derivation: {script: derivations/deface-06.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 4002 AND split_part(domain, ':', 1) = 'imreallynotbatman.com'
+      AND action = 'POST' AND (event->>'$.file.name') ILIKE '%.exe'
+      AND NOT starts_with(event->>'$.file.name', '/')
+typed_path:
+  - tool: search_events
+    args:
+      classes: [http_activity]
+      time_from: "2016-08-10T21:52:40Z"
+      limit: 6
+      where:
+        - {field: url, op: eq, value: http://imreallynotbatman.com/joomla/administrator/index.php}
+        - {field: action, op: eq, value: POST}
+needs_sql: false

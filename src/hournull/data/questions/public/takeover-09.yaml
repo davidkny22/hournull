@@ -1,0 +1,28 @@
+id: takeover-09
+incident: cloud-credential-abuse
+dataset: invictus-aws
+wording: "Which CloudTrail trails were deleted? Leave out attempts that failed."
+source:
+  title: "Stratus Red Team: Delete CloudTrail Trail"
+  url: https://stratus-red-team.cloud/attack-techniques/AWS/aws.defense-evasion.cloudtrail-delete/
+answer_type: value_set
+unanswerable: false
+reference_query: |
+  -- DeleteTrail returns no body on success. Exclude recorded failures.
+  SELECT json_extract_string(event->>'$.api.request.data', '$.name')
+  FROM events
+  WHERE event->>'$.api.service.name' = 'cloudtrail.amazonaws.com'
+    AND event->>'$.api.operation' = 'DeleteTrail'
+    AND (event->>'$.status_id') IS DISTINCT FROM '2'
+keys: {"default": ["stratus-red-team-ctes-trail-qyxyekjbtk", "stratus-red-team-ctlr-trail-zqfsvooxqj"]}
+derivation: {script: derivations/takeover-09.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE (event->>'$.api.operation') IN ('DeleteTrail')
+typed_path:
+  - tool: search_events
+    args:
+      where: [{field: action, op: eq, value: DeleteTrail}]
+      fields: [api.operation, status_id, api.request.data]
+needs_sql: false

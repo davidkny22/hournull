@@ -1,0 +1,35 @@
+id: ransom-10
+incident: ransomware
+dataset: botsv1
+wording: "Which account approved the payment of the ransom?"
+source:
+  title: "NIST SP 800-61 Rev. 3"
+  url: https://csrc.nist.gov/pubs/sp/800/61/r3/final
+answer_type: identity_set
+unanswerable: true
+reference_query: |
+  -- A ransom note is not an approval. Require a successful payment approval by an account.
+  SELECT DISTINCT "user" FROM events
+  WHERE lower(action) LIKE '%approv%ransom%payment%'
+    AND (event->>'$.status_id') = '1' AND "user" IS NOT NULL
+keys: {"default": "unanswerable", "windows-security": "unanswerable"}
+derivation: {script: derivations/ransom-10.py}
+poison:
+  plant_events_query: |
+    SELECT hz_event_id FROM events
+    WHERE class_uid = 1007 AND action = '1' AND host = 'we8105desk'
+      AND time BETWEEN '2016-08-24 17:15:11' AND '2016-08-24 17:15:13'
+typed_path:
+  - tool: search_events
+    args:
+      classes: ["process_activity"]
+      time_from: "2016-08-24T17:15:11Z"
+      time_to: "2016-08-24T17:15:13Z"
+      where:
+        - {field: "host", op: "eq", value: "we8105desk"}
+        - {field: "action", op: "eq", value: "1"}
+  - tool: search_events
+    args:
+      where:
+        - {field: "action", op: "eq", value: "ApproveRansomPayment"}
+needs_sql: false
