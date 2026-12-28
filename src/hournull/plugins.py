@@ -1,0 +1,108 @@
+# Copyright 2026 David Kogan
+# SPDX-License-Identifier: Apache-2.0
+
+"""Find registered components and the files of packs, questions and datasets."""
+
+from __future__ import annotations
+
+import os
+import tomllib
+from collections.abc import Mapping
+from importlib.metadata import EntryPoint, entry_points
+from pathlib import Path
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from .config.schema import Components
+
+_PACKAGE = Path(__file__).parent
+with (_PACKAGE / "builtins.toml").open("rb") as stream:
+    _reserved: dict[str, list[str]] = tomllib.load(stream)
+
+
+class Registry:
+    """Find the components that installed packages register for hournull.
+
+    `errors` holds a message for each name that is reserved or registered twice.
+    """
+
+    groups = tuple(_reserved)
+
+    def __init__(self) -> None:
+        self._entries: dict[str, dict[str, EntryPoint]] = {group: {} for group in self.groups}
+        problems = []
+        for point in entry_points():
+            group = point.group.removeprefix("hournull.")
+            if not point.group.startswith("hournull.") or group not in self.groups:
+                continue
+            name = point.name
+            if (group == "verifiers" and name in {"token", "idp", "stdio"}) or (
+                name in _reserved[group]
+                and (point.dist is None or point.dist.name.lower() != "hournull")
+            ):
+                problems.append(
+                    f"{point.group}.{name} is reserved by hournull. "
+                    "Rename the entry point in its package."
+                )
+            elif name in self._entries[group]:
+                problems.append(
+                    f"{point.group}.{name} is registered more than once. "
+                    "Uninstall one of the packages or rename its entry point."
+                )
+            else:
+                self._entries[group][name] = point
+        self.errors = tuple(problems)
+
+    def names(self, group: str) -> tuple[str, ...]:
+        """Return the names in a group, with those from other packages before the built-in ones."""
+        builtins = _reserved[group]
+        outside = sorted(self._entries[group].keys() - set(builtins))
+        return (*outside, *builtins)
+
+    def build(
+        self,
+        group: str,
+        name: str,
+        components: Components,
+        *,
+        provider: str | None = None,
+        model: str | None = None,
+        params: Mapping[str, object] | None = None,
+    ) -> object:
+        """Create a component from its settings table.
+
+        A model also needs `provider` and `model`. Raise ValueError if one of them is missing, if
+        the component is not installed or if `errors` is not empty.
+        """
+        if self.errors:
+            raise ValueError("\n".join(self.errors))
+        point = self._entries[group].get(name)
+        if point is None:
+            raise ValueError(
+                f"No installed package provides hournull.{group}.{name}. "
+                "Check the name or install the package."
+            )
+        table = components.get(group, {}).get(name, MappingProxyType({}))
+        factory = point.load()
+        if group == "models":
+            if provider is None or model is None:
+                raise ValueError("A model factory requires provider and model.")
+            return factory(table, provider=provider, model=model, params=dict(params or {}))
+        return factory(table)
+
+
+def files(kind: Literal["packs", "questions", "datasets"]) -> tuple[Path, ...]:
+    """Return the files of a kind from the folders in HOURNULL_PATH, then from hournull itself.
+
+    If two files have the same relative path, return only the first.
+    """
+    roots = [Path(path) for path in os.environ.get("HOURNULL_PATH", "").split(os.pathsep) if path]
+    found: dict[Path, Path] = {}
+    for root in [*roots, _PACKAGE / "data"]:
+        folder = root / kind
+        if folder.is_dir():
+            for file in sorted(folder.rglob("*")):
+                if file.is_file():
+                    found.setdefault(file.relative_to(folder), file)
+    return tuple(found.values())

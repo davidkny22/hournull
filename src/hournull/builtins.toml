@@ -1,0 +1,5 @@
+backends = ["duckdb"]
+readers = ["splunk-json-export", "json-array", "jsonl", "text-lines"]
+verifiers = ["tokens", "idp"]
+models = ["anthropic-messages", "gemini-interactions", "openai-responses", "openai-chat", "bedrock-converse"]
+agents = ["claude-code", "codex"]
