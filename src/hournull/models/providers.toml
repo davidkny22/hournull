@@ -1,0 +1,174 @@
+[anthropic]
+family = "anthropic-messages"
+key = "ANTHROPIC_API_KEY"
+address = "ANTHROPIC_BASE_URL"
+default = "https://api.anthropic.com"
+support = "live-tested"
+
+[bedrock]
+family = "anthropic-messages"
+address = "ANTHROPIC_BEDROCK_BASE_URL"
+default = "https://bedrock-runtime.{region}.amazonaws.com"
+mantle_address = "ANTHROPIC_BEDROCK_MANTLE_BASE_URL"
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-anthropic-claude-messages-request-response.html
+runtime_version = "bedrock-2023-05-31"
+support = "fixture-tested"
+
+[vertex]
+family = "anthropic-messages"
+address = "ANTHROPIC_VERTEX_BASE_URL"
+default = "https://{region}-aiplatform.googleapis.com/v1"
+regions = {global = "https://aiplatform.googleapis.com/v1", us = "https://aiplatform.us.rep.googleapis.com/v1", eu = "https://aiplatform.eu.rep.googleapis.com/v1"}
+support = "fixture-tested"
+
+[foundry]
+family = "anthropic-messages"
+key = "ANTHROPIC_FOUNDRY_API_KEY"
+address = "ANTHROPIC_FOUNDRY_BASE_URL"
+resource = "ANTHROPIC_FOUNDRY_RESOURCE"
+default = "https://{resource}.services.ai.azure.com/anthropic"
+support = "fixture-tested"
+
+[openai]
+flagged_prompt_code = "invalid_prompt"
+family = "openai-responses"
+key = "OPENAI_API_KEY"
+address = "OPENAI_BASE_URL"
+default = "https://api.openai.com/v1"
+storage = true
+encrypted = true
+support = "live-tested"
+
+[azure]
+filter_code = "content_filter"
+family = "openai-responses"
+key = "AZURE_OPENAI_API_KEY"
+address = "AZURE_OPENAI_ENDPOINT"
+storage = true
+encrypted = true
+support = "fixture-tested"
+
+[xai]
+family = "openai-responses"
+key = "XAI_API_KEY"
+address = "HOURNULL_XAI_BASE_URL"
+default = "https://api.grok.com/v1"
+storage = true
+encrypted = true
+support = "fixture-tested"
+
+[meta]
+family = "openai-responses"
+key = "MODEL_API_KEY"
+address = "HOURNULL_META_BASE_URL"
+default = "https://api.meta.ai/v1"
+storage = true
+encrypted = true
+support = "fixture-tested"
+
+[openrouter]
+family = "openai-responses"
+key = "OPENROUTER_API_KEY"
+address = "HOURNULL_OPENROUTER_BASE_URL"
+default = "https://openrouter.ai/api/v1"
+support = "fixture-tested"
+# The Responses schema documents enabled=false for these plugins.
+# https://openrouter.ai/docs/api/api-reference/responses/create-a-response.md
+# https://openrouter.ai/docs/guides/features/plugins.md
+plugins = ["web", "file-parser", "response-healing", "armor", "context-compression", "fusion"]
+# The alignment and web fetch plugins are not listed, because their schemas have no enabled field.
+
+[ollama]
+family = "openai-responses"
+key = "OLLAMA_API_KEY"
+address = "HOURNULL_OLLAMA_BASE_URL"
+default = "http://localhost:11434/v1"
+local_placeholder = "ollama"
+support = "fixture-tested"
+
+[vllm]
+family = "openai-responses"
+key = "VLLM_API_KEY"
+address = "HOURNULL_VLLM_BASE_URL"
+default = "http://localhost:8000/v1"
+local_placeholder = "empty"
+storage = true
+support = "fixture-tested"
+
+[google]
+family = "gemini-interactions"
+key = "GEMINI_API_KEY"
+address = "GOOGLE_GEMINI_BASE_URL"
+default = "https://generativelanguage.googleapis.com"
+version = "v1beta"
+support = "fixture-tested"
+
+[google-cloud]
+family = "gemini-interactions"
+address = "GOOGLE_VERTEX_BASE_URL"
+default = "https://{region}-aiplatform.googleapis.com"
+regions = {global = "https://aiplatform.googleapis.com", us = "https://aiplatform.us.rep.googleapis.com", eu = "https://aiplatform.eu.rep.googleapis.com"}
+version = "v1"
+support = "fixture-tested"
+
+[deepseek]
+family = "openai-chat"
+key = "DEEPSEEK_API_KEY"
+address = "HOURNULL_DEEPSEEK_BASE_URL"
+default = "https://api.deepseek.com"
+support = "fixture-tested"
+
+[kimi]
+filter_type = "content_filter"
+family = "openai-chat"
+key = "MOONSHOT_API_KEY"
+address = "HOURNULL_KIMI_BASE_URL"
+default = "https://api.moonshot.ai/v1"
+support = "fixture-tested"
+
+[qwen]
+filter_code = "data_inspection_failed"
+family = "openai-chat"
+key = "DASHSCOPE_API_KEY"
+address = "HOURNULL_QWEN_BASE_URL"
+default = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+support = "fixture-tested"
+
+[glm]
+filter_code = "1301"
+family = "openai-chat"
+key = "ZAI_API_KEY"
+address = "HOURNULL_GLM_BASE_URL"
+default = "https://api.z.ai/api/paas/v4"
+support = "fixture-tested"
+
+[mistral]
+family = "openai-chat"
+key = "MISTRAL_API_KEY"
+address = "HOURNULL_MISTRAL_BASE_URL"
+default = "https://api.mistral.ai/v1"
+support = "fixture-tested"
+
+[ollama-chat]
+provider = "ollama"
+family = "openai-chat"
+key = "OLLAMA_API_KEY"
+address = "HOURNULL_OLLAMA_BASE_URL"
+default = "http://localhost:11434/v1"
+local_placeholder = "ollama"
+support = "fixture-tested"
+
+[vllm-chat]
+provider = "vllm"
+family = "openai-chat"
+key = "VLLM_API_KEY"
+address = "HOURNULL_VLLM_BASE_URL"
+default = "http://localhost:8000/v1"
+local_placeholder = "empty"
+support = "fixture-tested"
+
+[converse]
+provider = "bedrock"
+family = "bedrock-converse"
+address = "AWS_ENDPOINT_URL_BEDROCK_RUNTIME"
+support = "fixture-tested"

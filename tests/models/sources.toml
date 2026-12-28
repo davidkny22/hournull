@@ -1,0 +1,120 @@
+# Each table names one provider's entries in calls.json and usage.json, and the pages that define
+# their format. An entry holds test data where the pages leave out an optional field.
+# https://platform.claude.com/docs/en/api/messages/create.md
+# https://developers.openai.com/api/docs/guides/reasoning.md
+# https://dev.meta.ai/docs/protocols/responses.md
+
+[anthropic]
+example = "anthropic"
+usage = "anthropic"
+pages = [
+    "https://platform.claude.com/docs/en/api/messages/create.md",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use.md",
+    "https://platform.claude.com/docs/en/api/errors.md",
+]
+
+[bedrock]
+example = "bedrock"
+usage = "anthropic"
+pages = [
+    "https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-anthropic-claude-messages-request-response.html",
+    "https://platform.claude.com/docs/en/build-with-claude/claude-on-amazon-bedrock-legacy.md",
+    "https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock.md",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use.md",
+    "https://platform.claude.com/docs/en/api/messages/create.md",
+    "https://platform.claude.com/docs/en/api/errors.md",
+]
+
+[vertex]
+example = "anthropic"
+usage = "anthropic"
+pages = [
+    "https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed.md",
+    "https://platform.claude.com/docs/en/api/messages/create.md",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use.md",
+    "https://platform.claude.com/docs/en/api/errors.md",
+]
+
+[foundry]
+example = "anthropic"
+usage = "anthropic"
+pages = [
+    "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude?accept=text/markdown",
+    "https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry.md",
+    "https://platform.claude.com/docs/en/api/messages/create.md",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use.md",
+    "https://platform.claude.com/docs/en/api/errors.md",
+]
+
+[openai]
+example = "openai"
+usage = "openai"
+pages = [
+    "https://developers.openai.com/api/docs/guides/function-calling.md",
+    "https://developers.openai.com/api/docs/guides/reasoning.md",
+    "https://developers.openai.com/api/docs/guides/error-codes.md",
+    "https://developers.openai.com/api/docs/quickstart.md",
+]
+
+[azure]
+example = "azure"
+usage = "openai"
+pages = [
+    "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses?accept=text/markdown",
+    "https://developers.openai.com/api/docs/guides/function-calling.md",
+    "https://developers.openai.com/api/docs/guides/reasoning.md",
+    "https://developers.openai.com/api/docs/guides/error-codes.md",
+]
+
+[xai]
+example = "xai"
+usage = "xai"
+pages = [
+    "https://docs.grok.com/developers/tools/function-calling.md",
+    "https://docs.grok.com/developers/model-capabilities/text/reasoning.md",
+    "https://docs.grok.com/developers/cost-tracking.md",
+    "https://developers.openai.com/api/docs/guides/error-codes.md",
+]
+
+[meta]
+example = "meta"
+usage = "meta"
+pages = [
+    "https://dev.meta.ai/docs/tool-calling.md",
+    "https://dev.meta.ai/docs/protocols/responses.md",
+    "https://dev.meta.ai/docs/reasoning.md",
+    "https://developers.openai.com/api/docs/guides/error-codes.md",
+]
+
+[openrouter]
+example = "openrouter"
+usage = "openrouter"
+pages = [
+    "https://openrouter.ai/docs/api_reference/responses/tool-calling-multiple-tools.md",
+    "https://openrouter.ai/docs/api_reference/responses/reasoning.md",
+    "https://openrouter.ai/docs/api/api-reference/responses/create-a-response.md",
+    "https://openrouter.ai/docs/api_reference/responses/error-handling.md",
+    "https://openrouter.ai/docs/guides/features/compatibility.md",
+]
+
+[ollama]
+example = "ollama"
+usage = "openai"
+pages = [
+    "https://docs.ollama.com/api/openai-compatibility.md",
+    "https://docs.ollama.com/capabilities/tool-calling.md",
+    "https://developers.openai.com/api/docs/guides/function-calling.md",
+    "https://developers.openai.com/api/docs/guides/error-codes.md",
+]
+
+[vllm]
+example = "vllm"
+usage = "openai"
+pages = [
+    "https://docs.vllm.ai/en/latest/serving/online_serving/",
+    "https://docs.vllm.ai/en/latest/configuration/env_vars/",
+    "https://docs.vllm.ai/en/latest/examples/tool_calling/openai_responses_client_with_tools/",
+    "https://docs.vllm.ai/en/latest/examples/reasoning/openai_responses_client/",
+    "https://developers.openai.com/api/docs/guides/function-calling.md",
+    "https://developers.openai.com/api/docs/guides/error-codes.md",
+]

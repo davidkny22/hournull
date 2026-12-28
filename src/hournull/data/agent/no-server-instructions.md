@@ -1,0 +1,1 @@
+Answer the question from your own knowledge. No tools are available. When you have the answer, end your message with one fenced block labelled `answer` containing JSON: {"type": "<type>", "value": <value>}. If the logs cannot answer the question, answer {"type": "unanswerable"}.

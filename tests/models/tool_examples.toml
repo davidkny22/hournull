@@ -1,0 +1,114 @@
+# Each table holds a documented function and the arguments of two calls to it. The second set of
+# arguments is test data.
+# https://docs.mistral.ai/inference/conversations/reasoning.md
+
+[google]
+pages = [
+    "https://aistudio.google.com/docs/function-calling.md",
+    "https://aistudio.google.com/docs/thinking.md",
+    "https://aistudio.google.com/docs/interactions-overview.md",
+]
+key = "GEMINI_API_KEY"
+address = "GOOGLE_GEMINI_BASE_URL"
+path = "/v1beta/interactions"
+name = "get_current_weather"
+args = [{location = "London"}, {location = "Paris"}]
+
+[google-cloud]
+pages = [
+    "https://docs.cloud.google.com/gemini/platform/llms.txt",
+    "https://aistudio.google.com/docs/function-calling.md",
+    "https://aistudio.google.com/docs/thinking.md",
+]
+key = ""
+address = "GOOGLE_VERTEX_BASE_URL"
+path = "/v1/projects/demo/locations/global/interactions"
+name = "get_current_weather"
+args = [{location = "London"}, {location = "Paris"}]
+
+[deepseek]
+pages = [
+    "https://api-docs.deepseek.com/guides/tool_calls",
+    "https://api-docs.deepseek.com/api/create-chat-completion",
+]
+key = "DEEPSEEK_API_KEY"
+address = "HOURNULL_DEEPSEEK_BASE_URL"
+path = "/chat/completions"
+name = "get_weather"
+args = [{location = "Hangzhou"}, {location = "Beijing"}]
+
+[kimi]
+pages = [
+    "https://platform.kimi.ai/docs/guide/use-kimi-api-to-complete-tool-calls.md",
+]
+key = "MOONSHOT_API_KEY"
+address = "HOURNULL_KIMI_BASE_URL"
+path = "/v1/chat/completions"
+name = "search"
+args = [{query = "Context Caching"}, {query = "Tool Calling"}]
+
+[qwen]
+pages = [
+    "https://www.alibabacloud.com/help/en/model-studio/qwen-function-calling.md",
+    "https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope.md",
+]
+key = "DASHSCOPE_API_KEY"
+address = "HOURNULL_QWEN_BASE_URL"
+path = "/compatible-mode/v1/chat/completions"
+name = "get_current_weather"
+args = [{location = "Singapore"}, {location = "Tokyo"}]
+
+[glm]
+pages = [
+    "https://docs.z.ai/guides/capabilities/function-calling.md",
+    "https://docs.z.ai/guides/develop/openai/python.md",
+]
+key = "ZAI_API_KEY"
+address = "HOURNULL_GLM_BASE_URL"
+path = "/api/paas/v4/chat/completions"
+name = "get_weather"
+args = [{city = "Beijing"}, {city = "Shanghai"}]
+
+[mistral]
+pages = [
+    "https://docs.mistral.ai/inference/conversations/function-calling.md",
+    "https://docs.mistral.ai/inference/conversations/reasoning.md",
+]
+key = "MISTRAL_API_KEY"
+address = "HOURNULL_MISTRAL_BASE_URL"
+path = "/v1/chat/completions"
+name = "retrieve_payment_status"
+args = [{transaction_id = "T1001"}, {transaction_id = "T1002"}]
+
+[ollama-chat]
+pages = [
+    "https://docs.ollama.com/api/openai-compatibility.md",
+    "https://docs.ollama.com/capabilities/tool-calling.md",
+]
+key = "OLLAMA_API_KEY"
+address = "HOURNULL_OLLAMA_BASE_URL"
+path = "/v1/chat/completions"
+name = "get_temperature"
+args = [{city = "New York"}, {city = "London"}]
+
+[vllm-chat]
+pages = [
+    "https://docs.vllm.ai/en/latest/examples/tool_calling/openai_chat_completion_client_with_tools/",
+]
+key = "VLLM_API_KEY"
+address = "HOURNULL_VLLM_BASE_URL"
+path = "/v1/chat/completions"
+name = "get_current_weather"
+args = [{city = "Dallas"}, {city = "San Francisco"}]
+
+[converse]
+pages = [
+    "https://docs.aws.amazon.com/bedrock/latest/userguide/tool-use-client-side.html",
+    "https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html",
+    "https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html",
+]
+key = "AWS_ACCESS_KEY_ID"
+address = "AWS_ENDPOINT_URL_BEDROCK_RUNTIME"
+path = "/model/demo/converse"
+name = "top_song"
+args = [{sign = "WZPZ"}, {sign = "WKRP"}]

@@ -1,0 +1,11 @@
+version = "1"
+
+[shapes]
+ip_set = 'a JSON list of IP address strings, such as ["192.0.2.1"]'
+identity_set = "a JSON list of strings"
+host_set = "a JSON list of strings"
+value_set = "a JSON list of strings"
+ordered_list = "a JSON list of strings in the order the question asks for"
+timestamp = 'one ISO 8601 string in UTC, such as "2016-08-10T21:45:07Z"'
+count = "a JSON integer"
+boolean = "true or false"

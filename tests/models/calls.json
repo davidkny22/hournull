@@ -1,0 +1,360 @@
+{
+  "anthropic": {
+    "name": "get_weather",
+    "args": [
+      {
+        "location": "San Francisco, CA"
+      },
+      {
+        "location": "New York, NY"
+      }
+    ],
+    "ids": [
+      "toolu_01",
+      "toolu_02"
+    ],
+    "output": [
+      {
+        "type": "thinking",
+        "thinking": "...",
+        "signature": "sig+/="
+      },
+      {
+        "type": "redacted_thinking",
+        "data": "..."
+      },
+      {
+        "type": "tool_use",
+        "id": "toolu_01",
+        "name": "get_weather",
+        "input": {
+          "location": "San Francisco, CA"
+        }
+      },
+      {
+        "type": "tool_use",
+        "id": "toolu_02",
+        "name": "get_weather",
+        "input": {
+          "location": "New York, NY"
+        }
+      }
+    ]
+  },
+  "bedrock": {
+    "name": "calculator",
+    "args": [
+      {
+        "expression": "2+2"
+      },
+      {
+        "expression": "25 * 4"
+      }
+    ],
+    "ids": [
+      "toolu_123",
+      "toolu_124"
+    ],
+    "output": [
+      {
+        "type": "thinking",
+        "thinking": "...",
+        "signature": "sig+/="
+      },
+      {
+        "type": "redacted_thinking",
+        "data": "..."
+      },
+      {
+        "type": "tool_use",
+        "id": "toolu_123",
+        "name": "calculator",
+        "input": {
+          "expression": "2+2"
+        }
+      },
+      {
+        "type": "tool_use",
+        "id": "toolu_124",
+        "name": "calculator",
+        "input": {
+          "expression": "25 * 4"
+        }
+      }
+    ]
+  },
+  "openai": {
+    "name": "get_weather",
+    "args": [
+      {
+        "location": "Paris, France"
+      },
+      {
+        "location": "Bogot\u00e1, Colombia"
+      }
+    ],
+    "ids": [
+      "call_12345xyz",
+      "call_67890abc"
+    ],
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_abc123",
+        "summary": [],
+        "encrypted_content": "..."
+      },
+      {
+        "id": "fc_12345xyz",
+        "call_id": "call_12345xyz",
+        "type": "function_call",
+        "name": "get_weather",
+        "arguments": "{\"location\":\"Paris, France\"}"
+      },
+      {
+        "id": "fc_67890abc",
+        "call_id": "call_67890abc",
+        "type": "function_call",
+        "name": "get_weather",
+        "arguments": "{\"location\":\"Bogot\u00e1, Colombia\"}"
+      }
+    ]
+  },
+  "azure": {
+    "name": "get_weather",
+    "args": [
+      {
+        "location": "San Francisco"
+      },
+      {
+        "location": "Seattle"
+      }
+    ],
+    "ids": [
+      "call_12345xyz",
+      "call_67890abc"
+    ],
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_abc123",
+        "summary": [],
+        "encrypted_content": "..."
+      },
+      {
+        "id": "fc_12345xyz",
+        "call_id": "call_12345xyz",
+        "type": "function_call",
+        "name": "get_weather",
+        "arguments": "{\"location\":\"San Francisco\"}"
+      },
+      {
+        "id": "fc_67890abc",
+        "call_id": "call_67890abc",
+        "type": "function_call",
+        "name": "get_weather",
+        "arguments": "{\"location\":\"Seattle\"}"
+      }
+    ]
+  },
+  "xai": {
+    "name": "get_temperature",
+    "args": [
+      {
+        "location": "San Francisco"
+      },
+      {
+        "location": "New York"
+      }
+    ],
+    "ids": [
+      "call_12345xyz",
+      "call_67890abc"
+    ],
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_abc123",
+        "summary": [],
+        "encrypted_content": "..."
+      },
+      {
+        "id": "fc_12345xyz",
+        "call_id": "call_12345xyz",
+        "type": "function_call",
+        "name": "get_temperature",
+        "arguments": "{\"location\":\"San Francisco\"}"
+      },
+      {
+        "id": "fc_67890abc",
+        "call_id": "call_67890abc",
+        "type": "function_call",
+        "name": "get_temperature",
+        "arguments": "{\"location\":\"New York\"}"
+      }
+    ]
+  },
+  "meta": {
+    "name": "get_weather",
+    "args": [
+      {
+        "location": "Seattle"
+      },
+      {
+        "location": "San Francisco"
+      }
+    ],
+    "ids": [
+      "call_12345xyz",
+      "call_67890abc"
+    ],
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_abc123",
+        "summary": [],
+        "encrypted_content": "..."
+      },
+      {
+        "id": "fc_12345xyz",
+        "call_id": "call_12345xyz",
+        "type": "function_call",
+        "name": "get_weather",
+        "arguments": "{\"location\":\"Seattle\"}"
+      },
+      {
+        "id": "fc_67890abc",
+        "call_id": "call_67890abc",
+        "type": "function_call",
+        "name": "get_weather",
+        "arguments": "{\"location\":\"San Francisco\"}"
+      }
+    ]
+  },
+  "openrouter": {
+    "name": "calculate",
+    "args": [
+      {
+        "expression": "25 * 4"
+      },
+      {
+        "expression": "2+2"
+      }
+    ],
+    "ids": [
+      "call_njcjjHkGCOfs99rVDKYW3Xs9",
+      "call_67890abc"
+    ],
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_abc123",
+        "encrypted_content": "gAAAAABotI9-FK1PbhZhaZk4yMrZw3XDI1AWFaKb9T0NQq7LndK6zaRB...",
+        "summary": [
+          "First, I need to determine the current year",
+          "Then calculate the difference from 1995",
+          "Finally, compare that to 30 years"
+        ]
+      },
+      {
+        "id": "fc_tmp_84h9i390srq",
+        "type": "function_call",
+        "status": "completed",
+        "call_id": "call_njcjjHkGCOfs99rVDKYW3Xs9",
+        "name": "calculate",
+        "arguments": "{\"expression\":\"25 * 4\"}"
+      },
+      {
+        "id": "fc_67890abc",
+        "call_id": "call_67890abc",
+        "type": "function_call",
+        "name": "calculate",
+        "arguments": "{\"expression\":\"2+2\"}"
+      }
+    ]
+  },
+  "ollama": {
+    "name": "get_temperature",
+    "args": [
+      {
+        "city": "New York"
+      },
+      {
+        "city": "London"
+      }
+    ],
+    "ids": [
+      "call_12345xyz",
+      "call_67890abc"
+    ],
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_abc123",
+        "summary": [
+          {
+            "type": "summary_text",
+            "text": "..."
+          }
+        ]
+      },
+      {
+        "id": "fc_12345xyz",
+        "call_id": "call_12345xyz",
+        "type": "function_call",
+        "name": "get_temperature",
+        "arguments": "{\"city\":\"New York\"}"
+      },
+      {
+        "id": "fc_67890abc",
+        "call_id": "call_67890abc",
+        "type": "function_call",
+        "name": "get_temperature",
+        "arguments": "{\"city\":\"London\"}"
+      }
+    ]
+  },
+  "vllm": {
+    "name": "get_weather",
+    "args": [
+      {
+        "latitude": 48.86,
+        "longitude": 2.35
+      },
+      {
+        "latitude": 0,
+        "longitude": 0
+      }
+    ],
+    "ids": [
+      "call_12345xyz",
+      "call_67890abc"
+    ],
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_abc123",
+        "summary": [
+          {
+            "type": "summary_text",
+            "text": "..."
+          }
+        ]
+      },
+      {
+        "id": "fc_12345xyz",
+        "call_id": "call_12345xyz",
+        "type": "function_call",
+        "name": "get_weather",
+        "arguments": "{\"latitude\":48.86,\"longitude\":2.35}"
+      },
+      {
+        "id": "fc_67890abc",
+        "call_id": "call_67890abc",
+        "type": "function_call",
+        "name": "get_weather",
+        "arguments": "{\"latitude\":0,\"longitude\":0}"
+      }
+    ]
+  }
+}
