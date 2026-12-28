@@ -1,0 +1,1225 @@
+{
+ "case_00": {
+  "event": {
+   "time": 1,
+   "status_detail": "abc",
+   "query_result_id": 1,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    },
+    "profiles": []
+   },
+   "type_uid": 501500,
+   "activity_id": 0,
+   "category_uid": 5,
+   "process": {
+    "xattributes": {
+     "any": 1
+    },
+    "terminated_time": 1470865507123,
+    "integrity": "abc",
+    "pid": 7
+   },
+   "severity_id": 1,
+   "class_uid": 5015
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_01": {
+  "event": {
+   "time": 1,
+   "unmapped": {
+    "any": 1
+   },
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 700200,
+   "start_time": 1470865507123,
+   "activity_id": 0,
+   "message": "abc",
+   "command_uid": "abc",
+   "category_uid": 7,
+   "severity_id": 1,
+   "raw_data": "abc",
+   "class_uid": 7002,
+   "scan": {
+    "uid": "abc",
+    "type_id": 99,
+    "uid_numeric": 1470865507123
+   },
+   "file": {
+    "volume": "abc",
+    "xattributes": {
+     "any": 1
+    },
+    "name": "abc",
+    "confidentiality_id": 5,
+    "type_id": 8,
+    "modified_time": 1470865507123
+   }
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_02": {
+  "event": {
+   "time": 1,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 401101,
+   "activity_id": 1,
+   "email_uid": "abc",
+   "category_uid": 4,
+   "raw_data_hash": {
+    "value": "abc",
+    "encoding": "abc",
+    "algorithm_id": 2,
+    "serialization_id": 0
+   },
+   "severity_id": 1,
+   "class_uid": 4011,
+   "file": {
+    "xattributes": {
+     "any": 1
+    },
+    "name": "abc",
+    "drive_type": "abc",
+    "is_deleted": true,
+    "is_hidden": true,
+    "product": {
+     "version": "abc",
+     "uid": "abc"
+    },
+    "creator": {
+     "name": "abc",
+     "risk_level_id": 2
+    },
+    "type_id": 3
+   }
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_03": {
+  "event": {
+   "time": 1,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 401103,
+   "activity_id": 3,
+   "email_uid": "abc",
+   "category_uid": 4,
+   "raw_data_hash": {
+    "value": "abc",
+    "algorithm_id": 20
+   },
+   "severity_id": 1,
+   "class_uid": 4011,
+   "duration": 1470865507123,
+   "status": "abc",
+   "file": {
+    "xattributes": {
+     "any": 1
+    },
+    "name": "abc",
+    "imported_symbols": [
+     "abc"
+    ],
+    "is_system": true,
+    "is_hidden": true,
+    "mime_type": "abc",
+    "type_id": 5,
+    "modified_time": 1470865507123
+   },
+   "unmapped": {
+    "f1": {
+     "name": "a",
+     "value": 70000
+    }
+   }
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_04": {
+  "event": {
+   "class_name": "abc",
+   "time": 1,
+   "observables": [
+    {
+     "name": "abc",
+     "type": "abc",
+     "type_id": 43,
+     "event_uid": "abc"
+    }
+   ],
+   "http_response": {
+    "code": 7
+   },
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    },
+    "profiles": [
+     "ai_operation",
+     "security_control"
+    ]
+   },
+   "type_uid": 600400,
+   "web_resources": [
+    {
+     "uid": "abc"
+    }
+   ],
+   "activity_id": 0,
+   "category_uid": 6,
+   "http_request": {},
+   "severity_id": 1,
+   "class_uid": 6004
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name",
+     "message": "Observable index 0 \"name\" value \"abc\" does not refer to an attribute defined in class \"web_resource_access_activity\" uid 6004."
+    }
+   ]
+  }
+ },
+ "case_05": {
+  "event": {
+   "time": 1,
+   "status_detail": "abc",
+   "observables": [
+    {
+     "name": "abc",
+     "type_id": 33
+    }
+   ],
+   "user": {
+    "risk_level": "abc",
+    "uid": "abc"
+   },
+   "query_result_id": 0,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 501800,
+   "activity_id": 0,
+   "category_uid": 5,
+   "severity_id": 1,
+   "class_uid": 5018,
+   "unmapped": {
+    "f1": {
+     "name": "a",
+     "value": [
+      1,
+      {
+       "b": null
+      }
+     ]
+    }
+   }
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name",
+     "message": "Observable index 0 \"name\" value \"abc\" does not refer to an attribute defined in class \"user_query\" uid 5018."
+    }
+   ]
+  }
+ },
+ "case_06": {
+  "event": {
+   "time": 1,
+   "observables": [
+    {
+     "name": "abc",
+     "type_id": 41
+    }
+   ],
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 400102,
+   "activity_name": "abc",
+   "activity_id": 2,
+   "raw_data_size": 1470865507123,
+   "category_uid": 4,
+   "severity_id": 1,
+   "class_uid": 4001,
+   "network_observation_point": {
+    "isp": "abc",
+    "vpc_uid": "abc",
+    "interface_name": "abc"
+   },
+   "dst_endpoint": {
+    "pool": {
+     "type": "abc",
+     "privileges": [
+      "abc"
+     ],
+     "name": "abc"
+    },
+    "instance_uid": "abc"
+   }
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name",
+     "message": "Observable index 0 \"name\" value \"abc\" does not refer to an attribute defined in class \"network_activity\" uid 4001."
+    }
+   ]
+  }
+ },
+ "case_07": {
+  "event": {
+   "enrichments": [
+    {
+     "data": {
+      "x": 1
+     },
+     "name": "abc",
+     "type": "abc",
+     "value": "abc",
+     "short_desc": "abc",
+     "src_url": "abc"
+    }
+   ],
+   "driver": {
+    "file": {
+     "volume": "abc",
+     "xattributes": {
+      "any": 1
+     },
+     "is_encrypted": true,
+     "owner": {
+      "account": {
+       "name": "abc"
+      }
+     },
+     "internal_name": "abc",
+     "uid_numeric": 1470865507123,
+     "name": "abc",
+     "version": "abc",
+     "is_readonly": true,
+     "size": 1470865507123,
+     "mime_type": "abc",
+     "creator": {
+      "uid": "abc"
+     },
+     "type_id": 1
+    }
+   },
+   "time": 1,
+   "unmapped": {
+    "any": 1
+   },
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    },
+    "profiles": []
+   },
+   "type_uid": 100299,
+   "activity_name": "abc",
+   "device": {
+    "is_backed_up": true,
+    "network_interfaces": [
+     {
+      "subnet_prefix": 7,
+      "ip": "192.0.2.7"
+     }
+    ],
+    "pool": {
+     "uid": "abc"
+    },
+    "hw_info": {
+     "uuid": "abc",
+     "bios_ver": "abc",
+     "cpu_architecture": "abc",
+     "gpu_count": 7
+    },
+    "vendor_name": "abc",
+    "vlan_uid": "abc",
+    "imei": "abc",
+    "hypervisor": "abc",
+    "groups": [
+     {
+      "name": "abc"
+     }
+    ],
+    "type_id": 13,
+    "location": {
+     "coordinates": [
+      1.5
+     ],
+     "is_on_premises": true,
+     "lat": 1.5,
+     "postal_code": "abc"
+    },
+    "interface_name": "abc"
+   },
+   "activity_id": 99,
+   "actor": {
+    "process": {
+     "sandbox": "abc",
+     "working_directory": "abc",
+     "uid_numeric": 1470865507123,
+     "created_time": 1470865507123,
+     "uid": "abc",
+     "parent_process": {
+      "pid": 7
+     }
+    },
+    "session": {
+     "is_elevated": true
+    },
+    "application": {
+     "data": {
+      "x": 1
+     },
+     "type": "abc",
+     "desc": "abc",
+     "labels": [
+      "abc"
+     ],
+     "uid": "abc"
+    }
+   },
+   "category_uid": 1,
+   "severity_id": 1,
+   "class_uid": 1002
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_08": {
+  "event": {
+   "time": 1,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 401009,
+   "src_endpoint": {
+    "pool": {
+     "name": "abc"
+    },
+    "name": "abc",
+    "proxy_endpoint": {
+     "hostname": "abc",
+     "proxy_endpoint": {
+      "domain": "abc"
+     },
+     "ip": "192.0.2.7"
+    },
+    "instance_uid": "abc",
+    "mac_vendor": "abc",
+    "zone": "abc"
+   },
+   "activity_id": 9,
+   "actor": {
+    "session": {
+     "is_remote": true
+    }
+   },
+   "category_uid": 4,
+   "severity_id": 1,
+   "class_uid": 4010,
+   "file": {
+    "xattributes": {
+     "any": 1
+    },
+    "name": "abc",
+    "is_hidden": true,
+    "type_id": 8
+   }
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_09": {
+  "event": {
+   "time": 1,
+   "unmapped": {
+    "any": 1
+   },
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 401100,
+   "activity_name": "abc",
+   "activity_id": 0,
+   "email_uid": "abc",
+   "category_uid": 4,
+   "severity_id": 1,
+   "class_uid": 4011,
+   "file": {
+    "xattributes": {
+     "any": 1
+    },
+    "ext": "abc",
+    "is_encrypted": true,
+    "accessed_time": 1470865507123,
+    "name": "abc",
+    "is_deleted": true,
+    "size": 1470865507123,
+    "type_id": 7
+   }
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_10": {
+  "event": {
+   "time": 1,
+   "unmapped": {
+    "any": 1
+   },
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 100402,
+   "device": {
+    "vendor_name": "abc",
+    "imei": "abc",
+    "image": {
+     "uid": "abc"
+    },
+    "peripheral_devices": [
+     {
+      "name": "abc"
+     }
+    ],
+    "type_id": 8,
+    "risk_score": 7,
+    "hostname": "abc"
+   },
+   "activity_id": 2,
+   "actor": {
+    "application": {
+     "owner": {
+      "account": {
+       "uid": "abc"
+      }
+     },
+     "hostname": "abc",
+     "uid": "abc"
+    },
+    "invoked_by": "abc"
+   },
+   "category_uid": 1,
+   "process": {
+    "xattributes": {
+     "any": 1
+    },
+    "tid": 7,
+    "uid": "abc"
+   },
+   "severity_id": 1,
+   "class_uid": 1004
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_11": {
+  "event": {
+   "time": 1,
+   "observables": [
+    {
+     "name": "abc",
+     "type": "abc",
+     "type_id": 47
+    }
+   ],
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 502001,
+   "device": {
+    "first_seen_time": 1470865507123,
+    "is_personal": true,
+    "type_id": 9,
+    "location": {
+     "desc": "abc",
+     "geodetic_vertical_accuracy": "abc",
+     "geohash": "abc",
+     "isp": "abc",
+     "lat": 1.5,
+     "country": "abc"
+    },
+    "ip": "192.0.2.7"
+   },
+   "activity_id": 1,
+   "category_uid": 5,
+   "severity_id": 1,
+   "class_uid": 5020,
+   "duration": 1470865507123,
+   "unmapped": {
+    "f1": {
+     "name": "a",
+     "value": [
+      1,
+      {
+       "b": null
+      }
+     ]
+    }
+   }
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name",
+     "message": "Observable index 0 \"name\" value \"abc\" does not refer to an attribute defined in class \"software_info\" uid 5020."
+    }
+   ]
+  }
+ },
+ "case_12": {
+  "event": {
+   "time": 1,
+   "query_result_id": 99,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    },
+    "profiles": [
+     "ai_operation",
+     "security_control"
+    ]
+   },
+   "type_uid": 501101,
+   "module": {
+    "function_name": "abc"
+   },
+   "activity_id": 1,
+   "category_uid": 5,
+   "process": {
+    "xattributes": {
+     "any": 1
+    },
+    "terminated_time": 1470865507123,
+    "name": "abc",
+    "tid": 7,
+    "session": {
+     "expiration_reason": "abc"
+    },
+    "hosted_services": [
+     {
+      "name": "abc",
+      "version": "abc",
+      "service_file": {
+       "name": "abc",
+       "type_id": 2
+      },
+      "service_category_id": 0
+     }
+    ],
+    "uid": "abc"
+   },
+   "raw_data_hash": {
+    "value": "abc",
+    "algorithm_id": 2,
+    "serialization": "abc",
+    "serialization_id": 99
+   },
+   "severity_id": 1,
+   "class_uid": 5011
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_13": {
+  "event": {
+   "time": 1,
+   "status_detail": "abc",
+   "finding": {
+    "title": "abc",
+    "desc": "abc",
+    "uid": "abc",
+    "modified_time": 1470865507123
+   },
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 200103,
+   "activity_id": 3,
+   "category_uid": 2,
+   "state_id": 1,
+   "severity_id": 1,
+   "class_uid": 2001,
+   "malware": [
+    {
+     "files": [
+      {
+       "xattributes": {
+        "any": 1
+       },
+       "shannon_entropy": 1.5,
+       "name": "abc",
+       "confidentiality_id": 4,
+       "type_id": 99
+      }
+     ],
+     "classification_ids": [
+      10
+     ],
+     "severity_id": 99,
+     "name": "abc"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_14": {
+  "event": {
+   "time": 1,
+   "observables": [
+    {
+     "name": "abc",
+     "type_id": 43
+    }
+   ],
+   "query_result_id": 2,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 500800,
+   "end_time": 1470865507123,
+   "timezone_offset": 7,
+   "activity_id": 0,
+   "folder": {
+    "signatures": [
+     {
+      "algorithm_id": 0
+     }
+    ],
+    "name": "abc",
+    "imported_symbols": [
+     "abc"
+    ],
+    "download_info": {
+     "src_endpoint": {
+      "interface_name": "abc"
+     }
+    },
+    "product": {
+     "version": "abc",
+     "feature": {
+      "uid": "abc"
+     },
+     "name": "abc"
+    },
+    "type_id": 0,
+    "parent_folder": "abc"
+   },
+   "category_uid": 5,
+   "severity_id": 1,
+   "raw_data": "abc",
+   "class_uid": 5008
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name",
+     "message": "Observable index 0 \"name\" value \"abc\" does not refer to an attribute defined in class \"folder_query\" uid 5008."
+    }
+   ]
+  }
+ },
+ "case_15": {
+  "event": {
+   "enrichments": [
+    {
+     "data": {
+      "x": 1
+     },
+     "name": "abc",
+     "value": "abc"
+    }
+   ],
+   "time": 1,
+   "observables": [
+    {
+     "name": "abc",
+     "type": "abc",
+     "value": "abc",
+     "type_id": 24
+    }
+   ],
+   "unmapped": {
+    "f1": {
+     "name": "a",
+     "value": [
+      1,
+      {
+       "b": null
+      }
+     ]
+    }
+   },
+   "vendor_attributes": {},
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 200203,
+   "end_time": 1470865507123,
+   "timezone_offset": 7,
+   "start_time": 1470865507123,
+   "status_id": 6,
+   "finding_info": {
+    "product": {
+     "path": "abc",
+     "uid_numeric": 1470865507123,
+     "name": "abc"
+    },
+    "uid": "abc",
+    "tags": [
+     {
+      "name": "abc",
+      "values": [
+       "abc"
+      ]
+     }
+    ],
+    "attacks": [
+     {
+      "tactic": {
+       "uid": "abc"
+      }
+     }
+    ],
+    "attack_graph": {
+     "nodes": [
+      {
+       "uid": "abc"
+      }
+     ],
+     "uid_numeric": 1470865507123,
+     "uid": "abc"
+    },
+    "product_uid": "abc"
+   },
+   "activity_id": 3,
+   "vulnerabilities": [
+    {
+     "cwe": {
+      "uid": "abc"
+     }
+    }
+   ],
+   "category_uid": 2,
+   "severity_id": 1,
+   "risk_level_id": 1,
+   "class_uid": 2002
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name",
+     "message": "Observable index 0 \"name\" value \"abc\" does not refer to an attribute defined in class \"vulnerability_finding\" uid 2002."
+    }
+   ]
+  }
+ },
+ "case_16": {
+  "event": {
+   "time": 1,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 100107,
+   "device": {
+    "os": {
+     "name": "abc",
+     "type_id": 300,
+     "kernel_release": "abc"
+    },
+    "type": "abc",
+    "name": "abc",
+    "risk_level": "abc",
+    "model": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "interface_uid": "abc",
+    "type_id": 15,
+    "is_trusted": true
+   },
+   "activity_id": 7,
+   "actor": {
+    "iam_role": {
+     "account": {
+      "name": "abc"
+     },
+     "name": "abc"
+    }
+   },
+   "category_uid": 1,
+   "severity_id": 1,
+   "class_uid": 1001,
+   "file": {
+    "xattributes": {
+     "any": 1
+    },
+    "name": "abc",
+    "imported_symbols": [
+     "abc"
+    ],
+    "version": "abc",
+    "type_id": 0
+   }
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_17": {
+  "event": {
+   "time": 1,
+   "status_detail": "abc",
+   "observables": [
+    {
+     "name": "abc",
+     "type_id": 9
+    }
+   ],
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 600202,
+   "severity": "abc",
+   "activity_id": 2,
+   "category_uid": 6,
+   "severity_id": 1,
+   "class_uid": 6002,
+   "application": {
+    "uid": "abc"
+   },
+   "unmapped": {
+    "f1": {
+     "name": "a",
+     "value": [
+      1,
+      {
+       "b": null
+      }
+     ]
+    }
+   }
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name",
+     "message": "Observable index 0 \"name\" value \"abc\" does not refer to an attribute defined in class \"application_lifecycle\" uid 6002."
+    }
+   ]
+  }
+ },
+ "case_18": {
+  "event": {
+   "time": 1,
+   "status_detail": "abc",
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "kernel": {
+    "name": "abc",
+    "type_id": 2
+   },
+   "type_uid": 100302,
+   "activity_name": "abc",
+   "device": {
+    "type": "abc",
+    "autoscale_uid": "abc",
+    "imei": "abc",
+    "image": {
+     "uid": "abc"
+    },
+    "type_id": 2,
+    "instance_uid": "abc"
+   },
+   "activity_id": 2,
+   "actor": {
+    "process": {
+     "xattributes": {
+      "any": 1
+     },
+     "token_elevation_type": "abc",
+     "token_elevation_type_id": 1,
+     "loaded_modules": [
+      "abc"
+     ],
+     "session": {},
+     "integrity": "abc",
+     "cpid": "abc"
+    },
+    "application": {
+     "risk_level_id": 1,
+     "src_url": "abc",
+     "uid": "abc"
+    }
+   },
+   "category_uid": 1,
+   "raw_data_hash": {
+    "value": "abc",
+    "algorithm_id": 7
+   },
+   "severity_id": 1,
+   "class_uid": 1003,
+   "unmapped": {
+    "f1": {
+     "name": "a",
+     "value": [
+      1,
+      {
+       "b": null
+      }
+     ]
+    }
+   }
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_19": {
+  "event": {
+   "time": 1,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 502301,
+   "end_time": 1470865507123,
+   "status_id": 99,
+   "severity": "abc",
+   "activity_id": 1,
+   "message": "abc",
+   "category_uid": 5,
+   "databucket": {
+    "hostname": "abc",
+    "group": {
+     "desc": "abc",
+     "privileges": [
+      "abc"
+     ],
+     "uid_alt": "abc",
+     "uid": "abc"
+    },
+    "agent_list": [
+     {
+      "name": "abc"
+     }
+    ],
+    "type_id": 1,
+    "file": {
+     "owner": {
+      "name": null
+     },
+     "accessed_time": 1470865507123,
+     "name": "abc",
+     "desc": "abc",
+     "is_hidden": true,
+     "type_id": 7
+    },
+    "uid": "abc"
+   },
+   "severity_id": 1,
+   "region": "abc",
+   "class_uid": 5023
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_20": {
+  "event": {
+   "time": 1,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    }
+   },
+   "type_uid": 401100,
+   "activity_id": 0,
+   "email_uid": "abc",
+   "category_uid": 4,
+   "severity_id": 1,
+   "class_uid": 4011,
+   "file": {
+    "xattributes": {
+     "any": 1
+    },
+    "name": "abc",
+    "modifier": {
+     "account": {
+      "uid": "abc"
+     },
+     "programmatic_credentials": [
+      {
+       "uid": "abc"
+      }
+     ]
+    },
+    "mime_type": "abc",
+    "product": {
+     "version": "abc",
+     "feature": {
+      "name": "abc"
+     },
+     "uid_numeric": 1470865507123,
+     "name": "abc"
+    },
+    "type_id": 7
+   }
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "case_21": {
+  "event": {
+   "time": 1,
+   "observables": [
+    {
+     "name": "abc",
+     "type_id": 36
+    }
+   ],
+   "query_result": "abc",
+   "query_result_id": 0,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "x"
+    },
+    "profiles": [
+     "host"
+    ]
+   },
+   "type_uid": 501201,
+   "activity_id": 1,
+   "category_uid": 5,
+   "process": {
+    "ptid": 1470865507123,
+    "integrity": "abc",
+    "pid": 7
+   },
+   "state_id": 3,
+   "connection_info": {
+    "protocol_name": "abc",
+    "direction_id": 2
+   },
+   "severity_id": 1,
+   "class_uid": 5012
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name",
+     "message": "Observable index 0 \"name\" value \"abc\" does not refer to an attribute defined in class \"network_connection_query\" uid 5012."
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,717 @@
+{
+ "observable_src_endpoint.ip": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "src_endpoint.ip"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "observable_src_endpoint": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "src_endpoint"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "observable_src_endpoint.nope": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "src_endpoint.nope"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name"
+    }
+   ]
+  }
+ },
+ "observable_answers.rdata": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "answers.rdata"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "observable_answers[].rdata": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "answers[].rdata"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "observable_answers[0].rdata": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "answers[0].rdata"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "observable_answers.0.rdata": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "answers.0.rdata"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name"
+    }
+   ]
+  }
+ },
+ "observable_unmapped.f1": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "unmapped.f1"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name"
+    }
+   ]
+  }
+ },
+ "observable_unmapped": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "unmapped"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "observable_device.hostname": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "device.hostname"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name"
+    }
+   ]
+  }
+ },
+ "observable_metadata.product.name": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "metadata.product.name"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "observable_SRC_ENDPOINT.IP": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "SRC_ENDPOINT.IP"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name"
+    }
+   ]
+  }
+ },
+ "observable_dst_endpoint.hostname": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "dst_endpoint.hostname"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "observable_no_name": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "value": "x"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "observable_empty_name": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": ""
+    }
+   ]
+  },
+  "official": {
+   "error_count": 1,
+   "errors": [
+    {
+     "error": "observable_name_invalid_reference",
+     "attribute_path": "observables[0].name"
+    }
+   ]
+  }
+ },
+ "observable_device_with_profile": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    },
+    "profiles": [
+     "host"
+    ]
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "observables": [
+    {
+     "type_id": 1,
+     "name": "device.hostname"
+    }
+   ]
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "constraint_null": {
+  "event": {
+   "class_uid": 6003,
+   "category_uid": 6,
+   "activity_id": 2,
+   "type_uid": 600302,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    }
+   },
+   "actor": {
+    "user": {
+     "name": null
+    }
+   },
+   "api": {
+    "operation": "search_events"
+   },
+   "src_endpoint": {
+    "ip": "127.0.0.1"
+   }
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ },
+ "open_object": {
+  "event": {
+   "class_uid": 4003,
+   "category_uid": 4,
+   "activity_id": 1,
+   "type_uid": 400301,
+   "severity_id": 0,
+   "time": 1470865507123,
+   "metadata": {
+    "version": "1.10.0",
+    "product": {
+     "name": "hournull-test"
+    },
+    "profiles": [
+     "host"
+    ]
+   },
+   "src_endpoint": {
+    "ip": "192.0.2.10",
+    "port": 53210
+   },
+   "dst_endpoint": {
+    "ip": "192.0.2.53",
+    "port": 53
+   },
+   "query": {
+    "hostname": "example.com",
+    "type": "A"
+   },
+   "actor": {
+    "process": {
+     "pid": 1,
+     "xattributes": {
+      "a": 1
+     }
+    }
+   }
+  },
+  "official": {
+   "error_count": 0,
+   "errors": []
+  }
+ }
+}
