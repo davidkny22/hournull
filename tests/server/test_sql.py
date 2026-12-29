@@ -10,14 +10,17 @@ from decimal import Decimal
 from importlib.resources import files
 from pathlib import Path
 from time import monotonic
+from types import SimpleNamespace
+from unittest.mock import Mock
 
+import duckdb
 import pytest
 
-from hournull.server import open_server
+from hournull.server import open_server, sql_checker, sql_trees
 from hournull.server.results import NOTICE, size
 from hournull.server.sql_checker import check_sql
 from hournull.server.tools import call_tool, list_tools
-from hournull.server.validation import ParameterError
+from hournull.server.validation import ParameterError, RefusedResult
 from hournull.store import DuckDBBackend
 from hournull.store.contract import ContextRecord
 
@@ -135,6 +138,42 @@ def test_cells_and_errors(live):
         "reason": "time budget",
         "rows": [],
     }
+
+
+def test_largest_query(live, monkeypatch):
+    addresses = ",".join(f"'2001:0db8:85a3:0000:0000:8a2e:0000:{n:04x}'" for n in range(20_000))
+    query = f"SELECT count(*) AS n FROM events WHERE src_ip IN ({addresses})"
+    assert call(live, query)["rows"] == [{"n": 0}]
+    text = "SELECT length('" + "a" * 999_000 + "') AS n"
+    # DuckDB copies the list of 1,000 numbers into each branch.
+    copies = "SELECT CASE 1 IN (" + ",".join(["1"] * 1_000) + ") {} END AS n"
+    assert call(live, text)["rows"] == [{"n": 999_000}]
+    assert call(live, copies.format("WHEN true THEN 1 " * 50))["rows"] == [{"n": 1}]
+    # The steps that stop the other calls of the server must not start.
+    parse, loads = Mock(wraps=sql_checker._parse), Mock(wraps=json.loads)
+    monkeypatch.setattr(sql_checker, "_parse", parse)
+    monkeypatch.setattr(sql_trees, "json", SimpleNamespace(loads=loads))
+    for text in (copies.format("WHEN true THEN 1 " * 200), "SELECT 1 " + " " * 1_000_000):
+        body = call(live, text)
+        assert body["code"] == "error" and body["reason"].startswith("The query is too large")
+        result = call_tool(*live, "sql", {"query": text}, capabilities=CAPS)
+        assert isinstance(result, RefusedResult)
+        assert not loads.called
+        assert (len(text) > 1_000_000) != parse.called
+        parse.reset_mock()
+
+
+@pytest.mark.parametrize("raised", [True, False])
+def test_parser_out_of_memory(live, monkeypatch, raised):
+    parser, db = Mock(), Mock()
+    if raised:
+        db.execute.side_effect = duckdb.OutOfMemoryException
+    reply = '{"error":true,"error_type":"out of memory","error_message":"Out of Memory Error"}'
+    db.execute.return_value.fetchone.return_value = (reply,)
+    parser.cursor.return_value.__enter__ = Mock(return_value=db)
+    parser.cursor.return_value.__exit__ = Mock(return_value=False)
+    monkeypatch.setattr(sql_trees, "_parser", lambda: parser)
+    assert call(live, "SELECT 1 AS n")["reason"].startswith("The query is too large")
 
 
 def test_limits(setup):

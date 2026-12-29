@@ -44,5 +44,5 @@
 ## Known issues
 
 - **Broken characters can end a conversation with a Gemini or Bedrock model.** If a reply contains one, the provider may refuse to answer the later questions about that attack. `--conversation question` limits the damage to a single question.
+- **Long SQL queries can run over the time limit.** A query of several hundred thousand characters can end one or two seconds too late, and the other agents of the server can wait that long. Split it up.
 - **A short SQL query can use gigabytes of the server's memory.** In some nested expressions, such as `nullif` or `CASE x WHEN`, DuckDB copies what is inside, so each level can double the memory or more. `max_memory` doesn't limit this. An agent could be talked into such a query by a prompt injection. SQL is off until you grant it. If you do, limit the memory of the whole server, for example with `docker run --memory`, and set that limit well above the `max_memory` of all scopes together. A server that reaches it stops for every agent until you start it again, and the call that caused it isn't in the audit log.
-- **Very long SQL queries can run over the time limit.** A query of more than about a million characters can end one or two seconds too late. Split it up.

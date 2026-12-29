@@ -6,6 +6,7 @@
 import asyncio
 import json
 from time import perf_counter
+from types import SimpleNamespace
 
 import pytest
 
@@ -137,6 +138,48 @@ def test_deadline_ends_with_the_call(setup, monkeypatch):
     monkeypatch.setattr(store_reader, "events", events)
     reader.run(TypedQuery("search_events"), Scope(("*",), ("*",)))
     assert seen[0] is not None and call_deadline.get() is None
+
+
+@pytest.mark.parametrize("last", ["execute", "loads"])
+def test_deadline_between_steps_of_the_sql_check(setup, monkeypatch, last):
+    config, _ = setup
+    cfg, reader = open_server(config)
+    parser, steps, queries = sql_trees._parser(), [], []
+
+    def enter(step):
+        steps.append(step)
+        if step == last:
+            deadline = call_deadline.get()
+            monkeypatch.setattr(budget, "monotonic", lambda: deadline)
+
+    class Cursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def execute(self, sql, parameters):
+            queries.extend(parameters)
+            enter("execute")
+            return parser.cursor().execute(sql, parameters)
+
+    def loads(text):
+        enter("loads")
+        return json.loads(text)
+
+    monkeypatch.setattr(sql_trees, "_parser", lambda: SimpleNamespace(cursor=Cursor))
+    monkeypatch.setattr(sql_trees, "json", SimpleNamespace(loads=loads))
+    result = call_tool(
+        reader,
+        cfg.scopes["reader"],
+        "sql",
+        {"query": "SELECT 1 AS a"},
+        capabilities=frozenset({"sql"}),
+    )
+    assert json.loads(result["text"]) == {"code": "error", "reason": "time budget", "rows": []}
+    assert steps == ["execute", "loads"][: 1 if last == "execute" else 2]
+    assert queries == ["SELECT 1 AS a"]
 
 
 def test_large_result_does_not_stall_another_agent(setup):

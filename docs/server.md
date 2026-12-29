@@ -25,7 +25,7 @@ These settings of a scope change what an agent can do. The table shows the value
 
 | Setting | Meaning |
 |---|---|
-| `sql = false` | `true` adds a tool that runs a single `SELECT` over the events of the scope |
+| `sql = false` | `true` adds a tool that runs a single `SELECT` over the events of the scope. The query can have up to 1,000,000 characters. A shorter one is refused too when DuckDB's parse tree of it has more than 20,000,000 characters. One list of 20,000 IP addresses without line breaks, IPv6 included, is within both limits |
 | `max_rows = 200` | the most rows in one result. `describe_store` is limited by `max_bytes` alone |
 | `max_bytes = 16384` | bytes per result, from 1024 to 32768, or up to 500000 with [a higher limit](#all-other-settings) |
 | `max_seconds = 20` | the longest one call may take |
