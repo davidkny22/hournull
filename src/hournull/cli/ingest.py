@@ -5,6 +5,7 @@
 
 import argparse
 import math
+import os
 import sys
 from pathlib import Path
 from typing import cast
@@ -151,10 +152,19 @@ def _run(args: argparse.Namespace, config: Config) -> int:
     paths: list[Path] = []
     unavailable: set[Path] = set()
     for path in args.paths:
-        if path.is_dir():
+        # A path that cannot be looked at counts as a file, so that its report gives the reason.
+        if os.path.isdir(path):
             candidates, blocked = folders.scan(path)
             unavailable.update(blocked)
-            paths.extend(p for p in candidates if p.is_file())
+            for candidate in candidates:
+                try:
+                    if folders.details(candidate):
+                        paths.append(candidate)
+                except OSError as exc:
+                    if isinstance(exc, PermissionError) and not folders.is_open(candidate):
+                        unavailable.add(candidate.parent)
+                    else:
+                        paths.append(candidate)
         else:
             paths.append(path)
     folders.warn(unavailable)
