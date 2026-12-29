@@ -12,7 +12,7 @@ import yaml
 
 from hournull import plugins
 from hournull.evidence import resolution
-from hournull.shared_files import retry_permission
+from hournull.shared_files import is_file, retry_permission
 from hournull.store import validate_dataset_name
 from hournull.yaml_reader import safe_load
 
@@ -173,9 +173,11 @@ def load_questions(folder: str | Path, *, building: bool = False) -> tuple[Quest
         paths = sorted(Path(folder).iterdir())
     result: dict[str, Question] = {}
     for path in paths:
-        if path.suffix not in {".yaml", ".yml"} or not path.is_file():
+        if path.suffix not in {".yaml", ".yml"}:
             continue
         try:
+            if not is_file(path):
+                continue
             question = _parse(path, public, building)
         except (yaml.YAMLError, ValueError, RecursionError, OSError) as exc:
             message = (

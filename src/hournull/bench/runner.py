@@ -18,6 +18,7 @@ from hournull.models import ModelAdapter
 from hournull.report import write_reports
 from hournull.report.content import Report
 from hournull.report.words import duration
+from hournull.shared_files import exists
 from hournull.store.reader import Reader
 
 from .attempts import History, question
@@ -136,7 +137,7 @@ async def _run(
                 initial = None
             else:
                 initial = (connection, stack)
-            if (folder / "results.json").exists():
+            if exists(folder / "results.json"):
                 previous = read_results(folder)
                 pending = set(
                     resume(

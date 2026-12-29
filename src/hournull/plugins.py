@@ -13,6 +13,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal
 
+from hournull.shared_files import find, is_file
+
 if TYPE_CHECKING:
     from .config.schema import Components
 
@@ -92,17 +94,29 @@ class Registry:
         return factory(table)
 
 
+class UnreadableFolder(OSError):
+    """A folder in HOURNULL_PATH or a file in it cannot be read. The message is safe to show."""
+
+
 def files(kind: Literal["packs", "questions", "datasets"]) -> tuple[Path, ...]:
     """Return the files of a kind from the folders in HOURNULL_PATH, then from hournull itself.
 
-    If two files have the same relative path, return only the first.
+    If two files have the same relative path, return only the first. Raise UnreadableFolder when the
+    system does not list a folder or gives no answer about a file.
     """
     roots = [Path(path) for path in os.environ.get("HOURNULL_PATH", "").split(os.pathsep) if path]
     found: dict[Path, Path] = {}
     for root in [*roots, _PACKAGE / "data"]:
         folder = root / kind
-        if folder.is_dir():
-            for file in sorted(folder.rglob("*")):
-                if file.is_file():
-                    found.setdefault(file.relative_to(folder), file)
+        try:
+            listed = [file for file in sorted(find(folder, "**/*")) if is_file(file)]
+        except OSError as exc:
+            advice = ", or take its folder out of HOURNULL_PATH" if root in roots else ""
+            raise UnreadableFolder(
+                f"hournull could not read {str(exc.filename or folder)!a}. Check that its drive "
+                "answers, that you may open it and that its path is not too long for "
+                f"Windows{advice}."
+            ) from exc
+        for file in listed:
+            found.setdefault(file.relative_to(folder), file)
     return tuple(found.values())

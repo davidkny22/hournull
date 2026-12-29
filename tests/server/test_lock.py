@@ -1,6 +1,7 @@
 # Copyright 2026 David Kogan
 # SPDX-License-Identifier: Apache-2.0
 
+import json
 import os
 import stat
 from concurrent.futures import ThreadPoolExecutor, wait
@@ -15,7 +16,7 @@ from hournull.server import open_server
 from hournull.store import database
 from hournull.store.contract import ContextRecord, ValidatedSQL
 
-from .conftest import SEARCH, publish
+from .conftest import SEARCH, TWO_SCOPES, publish
 
 
 def test_lock(setup):
@@ -163,6 +164,27 @@ def test_writable(setup):
     publish(store).chmod(stat.S_IWRITE | stat.S_IREAD)
     with pytest.raises(PermissionError, match="read-only"):
         open_server(path)
+
+
+def test_writable_part_of_one_scope(setup):
+    path, store = setup
+    path.write_text(TWO_SCOPES)
+    publish(store)
+    publish(store, "private").chmod(stat.S_IWRITE | stat.S_IREAD)
+    with pytest.raises(PermissionError, match="read-only"):
+        open_server(path)
+
+
+def test_missing_part_of_one_scope(setup):
+    path, store = setup
+    path.write_text(TWO_SCOPES)
+    own, other = publish(store), publish(store, "private")
+    snapshot = path.with_name("snapshot.json")
+    snapshot.write_text(json.dumps([p.relative_to(store.root).as_posix() for p in (own, other)]))
+    other.chmod(stat.S_IWRITE | stat.S_IREAD)
+    other.unlink()
+    with pytest.raises(FileNotFoundError):
+        open_server(path, snapshot=snapshot)
 
 
 @pytest.mark.parametrize("probe", ["read_csv", "INSTALL"])

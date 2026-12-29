@@ -3,27 +3,12 @@
 
 """List log files and identify folders that could not be read."""
 
-import errno
 import os
 import stat
 import sys
 from pathlib import Path
 
-# Unless its support for long paths is on, Windows reports a folder whose path has this length as
-# missing, with the code for a missing folder, and a file from 260 on. It counts UTF-16 units, two
-# for an emoji.
-_LONG = 256
-
-# Windows gives these codes when it cannot reach a file server or finds no share of that name.
-_NO_SERVER = (53, 67)
-
-
-def _gone(error: OSError, path: Path) -> bool:
-    """Return whether a name disappeared. Windows also calls some names missing that are there."""
-    code = getattr(error, "winerror", None)
-    units = len(os.path.abspath(path).encode("utf-16-le", "surrogatepass")) // 2
-    hidden = code in _NO_SERVER or (code == 3 and units >= _LONG)
-    return error.errno == errno.ENOENT and not hidden
+from hournull.shared_files import gone, missing
 
 
 def scan(directory: Path) -> tuple[list[Path], set[Path]]:
@@ -35,17 +20,13 @@ def scan(directory: Path) -> tuple[list[Path], set[Path]]:
 
     def failed(error: OSError) -> None:
         path = Path(error.filename) if error.filename else directory
-        if path == directory or not _gone(error, path):
+        if path == directory or not gone(error, path):
             unavailable.add(path)
 
     files = [
         Path(root, name) for root, _, names in os.walk(directory, onerror=failed) for name in names
     ]
     return files, unavailable
-
-
-# Windows gives these codes for a link to an invalid name and for a link that leads to itself.
-_LEADS_NOWHERE = (123, 1921)
 
 
 def details(path: Path) -> os.stat_result | None:
@@ -58,9 +39,7 @@ def details(path: Path) -> os.stat_result | None:
     try:
         info = path.stat()
     except OSError as exc:
-        nowhere = getattr(exc, "winerror", None) in _LEADS_NOWHERE
-        nowhere = nowhere or exc.errno in (errno.ENOTDIR, errno.ELOOP)
-        if not nowhere and not _gone(exc, path):
+        if not missing(exc, path):
             raise
         return None
     return info if stat.S_ISREG(info.st_mode) else None

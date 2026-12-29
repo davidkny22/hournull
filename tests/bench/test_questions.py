@@ -47,6 +47,24 @@ def test_id(folder, question, command):
     assert status == 1 and "id" in out and "same" in out
 
 
+def test_unanswered_file(folder, question, command, unanswered):
+    question("a", keys={"default": 1})
+    question("b", keys={"default": 1})
+    with unanswered("b.yaml"):
+        status, output = command("check")
+    assert status == 1 and "b.yaml" in output
+
+
+def test_link_to_itself(folder, question):
+    question("a", keys={"default": 1})
+    link = folder / "b.yaml"
+    try:
+        link.symlink_to(link)
+    except OSError:
+        pytest.skip("This account may not create links.")
+    assert [q.id for q in load_questions(folder)] == ["a"]
+
+
 def test_optional_query(folder, question, command):
     path = question(keys={"default": 2})
     path.write_text(

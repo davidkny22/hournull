@@ -14,6 +14,14 @@ from hournull.store import DuckDBBackend
 from hournull.store.contract import StoredEvent, TypedQuery
 
 SEARCH = TypedQuery("search_events")
+TWO_SCOPES = """
+[scopes.reader]
+datasets = ["logs"]
+classes = ["*"]
+[scopes.other]
+datasets = ["private"]
+classes = ["*"]
+"""
 
 
 def sample(cls="dns_activity"):

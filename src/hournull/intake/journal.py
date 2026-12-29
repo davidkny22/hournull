@@ -12,7 +12,7 @@ from typing import Any, BinaryIO
 
 from hournull import durability
 from hournull.config import ConfigError
-from hournull.shared_files import retry_permission
+from hournull.shared_files import exists, retry_permission
 from hournull.store import DuckDBBackend
 from hournull.store.contract import Backend
 from hournull.store.layout import component
@@ -42,7 +42,7 @@ class BackendMismatch(ConfigError):
 def _recover(root: Path, backend: Backend) -> list[Record]:
     path = root / "_ingested.jsonl"
     records: list[Record] = []
-    if path.exists():
+    if exists(path):
         with retry_permission(lambda: path.open("r+b")) as stream:
             start = 0
             for line in stream:
@@ -99,7 +99,10 @@ def journal_lock(root: Path, backend: Backend) -> Iterator[list[Record]]:
     except Exception as exc:
         if ready:
             raise
-        raise RecoveryError from exc
+        raise RecoveryError(
+            "The journal could not be opened or recovered. Check the access rights of store.path, "
+            "then try again."
+        ) from exc
 
 
 @contextmanager
@@ -149,11 +152,11 @@ class PendingPublication(Exception):
 
 def _recorded(path: Path, start: int, data: bytes) -> bool | None:
     try:
+        if not exists(path):
+            return False
         with path.open("rb") as stream:
             stream.seek(start)
             return stream.read() == data
-    except FileNotFoundError:
-        return False
     except OSError:
         return None
 
@@ -166,11 +169,10 @@ def append(root: Path, record: Record) -> None:
     """
     data = json.dumps(record, separators=(",", ":")).encode() + b"\n"
     path = root / "_ingested.jsonl"
-    existed = path.exists()
     stream = retry_permission(lambda: path.open("a+b", buffering=0))
     start = stream.tell()
     try:
-        _append(root, path, stream, data, start, existed)
+        _append(root, path, stream, data, start)
     except BaseException:
         with suppress(OSError):
             stream.close()
@@ -181,9 +183,7 @@ def append(root: Path, record: Record) -> None:
         raise PendingPublication from exc
 
 
-def _append(
-    root: Path, path: Path, stream: BinaryIO, data: bytes, start: int, existed: bool
-) -> None:
+def _append(root: Path, path: Path, stream: BinaryIO, data: bytes, start: int) -> None:
     try:
         _write(stream, data)
         _sync_directory(root)
@@ -191,7 +191,7 @@ def _append(
         try:
             stream.truncate(start)
             durability.sync(stream.fileno())
-            if not existed:
+            if not start:
                 stream.close()
                 retry_permission(path.unlink, write=True)
                 _sync_directory(root)

@@ -3,6 +3,7 @@
 
 """Build scoped DuckDB views over the selected immutable files."""
 
+import logging
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
@@ -42,10 +43,13 @@ class Reader:
     def start(self, scopes: Mapping[str, Scope], spill: Path, config: Path) -> None:
         """Open a locked database for each named scope, and accept only these scopes from then on.
 
-        Raise PermissionError if a store file can be written, and ValueError if a spill folder is a
-        link or is shared.
+        When the system does not let hournull list a folder of a scope, only the calls of that
+        scope fail, until it does. Raise its error if that holds for every scope. Raise
+        PermissionError if a store file can be written, and ValueError if a spill folder is a link
+        or is shared.
         """
         named = {}
+        unread: list[OSError] = []
         folders: set[Path] = set()
         spill.mkdir(parents=True, exist_ok=True)
         for name, scope in scopes.items():
@@ -58,9 +62,22 @@ class Reader:
                 )
             folders.add(folder)
             database = Database(self._root, self._fixed, scope, folder, config)
-            with database.call():
-                pass
+            try:
+                with database.call():
+                    pass
+            except OSError as exc:
+                # An error without a number is hournull's own, such as the one on writable files.
+                if self._fixed is not None or exc.errno is None:
+                    raise
+                unread.append(exc)
+                logging.getLogger(__name__).warning(
+                    "hournull could not read %a. Calls with the scope %s fail until it can.",
+                    str(exc.filename),
+                    name,
+                )
             named[id(scope)] = database
+        if unread and len(unread) == len(named):
+            raise unread[0]
         self._named = named
 
     def _database(self, scope: Scope) -> Database:

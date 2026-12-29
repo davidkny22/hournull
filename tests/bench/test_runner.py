@@ -115,6 +115,33 @@ def test_drive_without_full_save(bench, put, question, monkeypatch):
     assert main(bench) == 0
 
 
+def test_unanswered_results(bench, put, question, unanswered):
+    put()
+    for name, wording in zip("abc", ["First", "Second", "Denied"], strict=True):
+        question(name, wording=wording, query="select 1", keys={"default": 1})
+    assert main(bench) == 1
+    saved, asked = Path("out/results.json").read_bytes(), Path("requests").read_bytes()
+    Path("resolved").touch()
+    with unanswered("results.json"):
+        assert main(bench) == 1
+    assert Path("out/results.json").read_bytes() == saved
+    assert Path("requests").read_bytes() == asked
+    assert main(bench) == 0
+    assert [r["label"] for r in data()["runs"]] == ["correct"] * 3
+
+
+@pytest.mark.parametrize("kind", ["datasets", "questions"])
+def test_unlisted_team_folder(put, unanswered, monkeypatch, capsys, kind):
+    put()
+    monkeypatch.setenv("HOURNULL_PATH", "team")
+    Path("team", kind).mkdir(parents=True)
+    options = ["--adapter", "openai-chat", "--provider", "ollama"]
+    for agent in (options, ["--outside", "codex"]) if kind == "datasets" else (options,):
+        with unanswered(kind, listing=True):
+            assert main(["bench", *agent, "--model", "m", "--out", "out"]) == 1
+        assert ascii(str(Path("team", kind)))[1:-1] in capsys.readouterr().err
+
+
 def test_disputed_team_key_scoring(bench, question, put):
     put()
     question("a", query="select 1", keys={"default": 2})

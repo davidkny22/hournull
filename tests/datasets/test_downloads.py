@@ -12,6 +12,7 @@ import pytest
 import yaml
 
 from hournull.cli import main
+from hournull.intake.datasets import download
 
 from .test_commands import BODY
 from .test_commands import public as public
@@ -97,6 +98,26 @@ def test_device_name(public, capsys, name, refused):
 def test_named_fetch(public, name, expected):
     assert main([*CMD, name, "--profile", "windows-security"]) == 0
     assert public[1] == expected
+
+
+def test_unanswered_check(public, unanswered, monkeypatch, capsys):
+    assert main(CMD) == 0
+    with unanswered("botsv1"):
+        assert main(["datasets", "list"]) == 1
+    assert "hournull-cache" in capsys.readouterr().err
+    with unanswered("dataset=botsv1-context", listing=True):
+        assert main(["datasets", "list"]) == 1
+    assert "dataset=botsv1-context" in capsys.readouterr().err
+    verified = download._verified
+
+    def silent(source, cache):
+        with unanswered(source.filename):
+            return verified(source, cache)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(download, "_verified", silent)
+        assert main(CMD) == 1
+    assert Path("hournull-cache/botsv1/botsv1").read_bytes() == BODY
 
 
 def test_unknown_name(public, capsys):

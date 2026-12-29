@@ -86,3 +86,15 @@ def test_search_order(tmp_path, monkeypatch, kind):
         second / kind / "a.yaml",
         shipped / "b.yaml",
     )
+
+
+def test_link_to_folder_above(tmp_path, monkeypatch):
+    folder = tmp_path / "packs"
+    folder.mkdir()
+    (folder / "ours.yaml").touch()
+    try:
+        (folder / "again").symlink_to(folder, target_is_directory=True)
+    except OSError:
+        pytest.skip("This account may not create links.")
+    monkeypatch.setenv("HOURNULL_PATH", str(tmp_path))
+    assert [path for path in files("packs") if path.name == "ours.yaml"] == [folder / "ours.yaml"]

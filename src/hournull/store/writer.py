@@ -21,7 +21,7 @@ import duckdb
 from hournull import durability
 from hournull.config.datasets import validate_dataset_name as validate_dataset_name
 from hournull.ocsf import get_class
-from hournull.shared_files import retry_permission
+from hournull.shared_files import exists, find, retry_permission
 
 from .contract import ContextRecord, Row, StageReceipt, StoredEvent
 from .forms import INDEXED, OBSERVABLES, covered, stored_form
@@ -52,7 +52,7 @@ def _ensure_directory(folder: Path) -> None:
 
 def _discard(path: Path) -> None:
     def discard() -> None:
-        if path.exists():
+        if exists(path):
             path.chmod(stat.S_IWRITE | stat.S_IREAD)
             try:
                 path.unlink()
@@ -269,10 +269,10 @@ def publish(root: Path, staged: list[str]) -> None:
         raise ValueError("A staged file must end in .parquet.tmp.")
     for tmp in files:
         target = tmp.with_suffix("")
-        if tmp.exists() and not target.exists():
+        if exists(tmp) and not exists(target):
             retry_permission(partial(tmp.rename, target), write=True)
         # A previous publisher may have stopped immediately after the rename.
-        if target.exists():
+        if exists(target):
             _sync_directory(target.parent)
     if files:
         bump_generation(root)
@@ -282,7 +282,7 @@ def replace_context(root: Path, dataset: str, records: Iterable[ContextRecord]) 
     """Write a dataset's context records and replace the earlier ones."""
     folder = root / f"dataset={validate_dataset_name(dataset)}-context"
     path = folder / f"context-{uuid4()}.parquet.tmp"
-    metadata = {"replaces": sorted(p.name for p in folder.glob("context-*.parquet"))}
+    metadata = {"replaces": sorted(p.name for p in find(folder, "context-*.parquet"))}
     with connect() as db:
         _write(db, path, CONTEXT, [astuple(record) for record in records], metadata)
     publish(root, [path.relative_to(root).as_posix()])

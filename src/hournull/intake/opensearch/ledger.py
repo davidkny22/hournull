@@ -11,7 +11,7 @@ from functools import partial
 from pathlib import Path
 from uuid import uuid4
 
-from hournull.shared_files import retry_permission
+from hournull.shared_files import exists, retry_permission
 from hournull.store.layout import component
 from hournull.store.removal import checked
 from hournull.store.writer import _ensure_directory, _sync_directory
@@ -34,7 +34,7 @@ def replay(root: Path, record: Record) -> None:
     for key, file in record.get("identifiers", {}).items():
         tmp = checked(root, directory / component(file))
         target = checked(root, directory / f"{int(key)}.sqlite")
-        if tmp.exists():
+        if exists(tmp):
             retry_permission(partial(tmp.replace, target), write=True)
     for minute in record.get("finished", []):
         path = checked(root, directory / f"{int(minute)}.sqlite")

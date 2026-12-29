@@ -5,6 +5,7 @@
 
 import json
 from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
@@ -14,7 +15,7 @@ import duckdb
 
 from hournull.config.schema import Scope
 from hournull.ocsf import get_class
-from hournull.shared_files import retry_permission
+from hournull.shared_files import exists, find, retry_permission
 
 from .contract import Row, StoreSchema
 from .layout import CONTEXT, EVENT, component
@@ -57,7 +58,7 @@ def snapshot_files(
             raise FileNotFoundError(path)
         if variant != "clean":
             copy = overlay / component(variant) / rel
-            if retry_permission(copy.is_file):
+            if retry_permission(partial(exists, copy)):
                 path = copy
         result.append(path)
     return tuple(result)
@@ -77,6 +78,18 @@ def _allows(grants: tuple[str, ...], name: str) -> bool:
     return "*" in grants or name in grants
 
 
+def _granted(folder: Path, scope: Scope) -> Iterator[Path]:
+    """Yield the files in a dataset's folder that the scope may read, and open no other folder."""
+    dataset = folder.name.removeprefix("dataset=")
+    if dataset.endswith("-context"):
+        if _allows(scope.datasets, dataset.removesuffix("-context")):
+            yield from find(folder, "context-*.parquet")
+    elif _allows(scope.datasets, dataset):
+        for group in find(folder, "class=*"):
+            if _allows(scope.classes, group.name.removeprefix("class=")):
+                yield from find(group, "date=*/*.parquet")
+
+
 def parts(
     db: duckdb.DuckDBPyConnection, root: Path, scope: Scope, fixed: tuple[Path, ...] | None
 ) -> list[Part]:
@@ -88,10 +101,7 @@ def parts(
     candidates = (
         fixed
         if fixed is not None
-        else (
-            *root.glob("dataset=*/class=*/date=*/*.parquet"),
-            *root.glob("dataset=*-context/context-*.parquet"),
-        )
+        else (path for folder in find(root, "dataset=*") for path in _granted(folder, scope))
     )
     selected = {}
     for path in candidates:

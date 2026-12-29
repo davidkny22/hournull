@@ -13,8 +13,9 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from hournull.cli import main
+from hournull.cli import _datasets_drop, main
 from hournull.intake import journal, watch
+from hournull.intake.opensearch import ledger
 
 from .conftest import configure
 
@@ -90,6 +91,64 @@ def test_full_saves(cluster, full_saves):
     assert messages() == ["first"]
     ids = [p for p in (ROOT / "_sources/siem").iterdir() if p.is_file()]
     assert ids and all(map(full_saves.hold, ids))
+
+
+def test_unanswered_ledger(cluster, unanswered, monkeypatch):
+    c = cluster
+    c.docs = [doc(c, "first")]
+    replay = ledger.replay
+
+    def silent(*args):
+        monkeypatch.setattr(ledger, "replay", replay)
+        with unanswered(".tmp"):
+            replay(*args)
+
+    monkeypatch.setattr(ledger, "replay", silent)
+    assert run(c) == 1
+    c.docs.append(doc(c, "second"))
+    assert run(c) == 0
+    assert messages() == ["first", "second"]
+
+
+def test_unanswered_history(cluster, unanswered, monkeypatch):
+    c = cluster
+    c.docs = [doc(c, "first")]
+    assert run(c) == 0
+    recover = journal._recover
+    calls = []
+
+    def silent(*args):
+        calls.append(args)
+        # The first call belongs to the maintenance, the second reads what the source gave.
+        if len(calls) != 2:
+            return recover(*args)
+        with unanswered("_ingested.jsonl"):
+            return recover(*args)
+
+    monkeypatch.setattr(journal, "_recover", silent)
+    assert run(c) == 1
+    assert run(c) == 0
+    assert messages() == ["first"]
+
+
+@pytest.mark.parametrize("ending,listing", [("siem", False), (".sqlite", False), ("siem", True)])
+def test_drop_with_unanswered_source(cluster, unanswered, monkeypatch, ending, listing):
+    c = cluster
+    c.docs = [doc(c, "first")]
+    assert run(c) == 0
+    kept = Path("hournull-data/_sources/siem")
+    assert list(kept.glob("*.sqlite"))
+    remove = _datasets_drop.remove_sources
+
+    def silent(*args):
+        with unanswered(ending, listing=listing):
+            remove(*args)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_datasets_drop, "remove_sources", silent)
+        assert main(["datasets", "drop", "siem", "--yes"]) == 1
+    assert main(["datasets", "drop", "siem", "--yes"]) == 0
+    assert not list(kept.glob("*.sqlite"))
 
 
 def test_close(cluster):

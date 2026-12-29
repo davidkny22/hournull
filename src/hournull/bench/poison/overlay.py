@@ -9,7 +9,7 @@ from pathlib import Path
 from uuid import UUID
 
 from hournull import durability
-from hournull.shared_files import retry_permission
+from hournull.shared_files import find, is_dir, retry_permission
 from hournull.store import writer
 from hournull.store.forms import OBSERVABLES
 from hournull.store.layout import EVENT, connect
@@ -27,7 +27,7 @@ def retire(root: Path, paths: list[Path], *, dataset: str | None = None) -> None
     that dataset does. The caller holds the maintenance lock.
     """
     folder = checked(root, root / "_overlay")
-    if not folder.is_dir():
+    if not is_dir(folder):
         return
     manifest = checked(root, folder / "manifest.json")
     if manifest.is_file():
@@ -47,7 +47,7 @@ def retire(root: Path, paths: list[Path], *, dataset: str | None = None) -> None
     for kind in KINDS:
         for relative in folders:
             target = checked(root, folder / f"poison-{kind}" / relative)
-            if any(target.rglob("*.parquet*")):
+            if any(find(target, "**/*.parquet*")):
                 reset(root)
                 return
 
@@ -63,7 +63,7 @@ def reset(root: Path) -> Path:
         variant = checked(root, folder / f"poison-{kind}")
         for name in ("plants.jsonl", "plants.jsonl.tmp"):
             writer._discard(checked(root, variant / name))
-        for path in variant.glob("dataset=*/class=*/date=*/*.parquet*"):
+        for path in find(variant, "dataset=*/class=*/date=*/*.parquet*"):
             if path.name.endswith((".parquet", ".parquet.tmp")):
                 writer._discard(checked(root, path))
                 writer._sync_directory(path.parent)

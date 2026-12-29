@@ -28,6 +28,11 @@ starts with **Breaking:**.
 - hournull refuses SQL queries that are too large to check in time, and asks the agent to split them
   up. It used to let them run several seconds past the time limit. Some queries that got an answer
   before are refused too, such as a list of 100,000 IP addresses.
+- If a drive stops responding for a moment, hournull shows an error. It used to act as if the files
+  were gone. That could import logs twice, lose some of them, or restart a benchmark from the
+  beginning.
+- If you aren't allowed to open a folder that a search, `datasets drop` or your own packs and dataset
+  lists need, hournull shows an error. It used to leave out what that folder holds.
 
 ## [0.1.0] - 2026-12-28
 
