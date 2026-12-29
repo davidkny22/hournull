@@ -20,6 +20,8 @@ starts with **Breaking:**.
 - On Windows, importing tells you about links to a file server that it can't reach, and `ingest`
   exits with 1. It used to skip them without a message.
 - `ingest --watch` no longer slows down when hournull can't open a folder that holds many files.
+- `bench` no longer stops before the first question when the server it's testing answers a
+  notification with an error. A notification is a message that doesn't need an answer.
 
 ## [0.1.0] - 2026-12-28
 

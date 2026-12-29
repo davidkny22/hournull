@@ -6,7 +6,7 @@
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
+from threading import Event, Thread
 
 import pytest
 
@@ -99,6 +99,88 @@ def test_call_reply(bench, put, question, monkeypatch, status, body, expected):
         assert run["label"] == "correct" and run["ungrounded"] == 1
         call = json.loads(Path("out", run["transcript"]).read_bytes())[2]
         assert call["text"] == expected and call["is_error"]
+
+
+class Failing(BaseHTTPRequestHandler):
+    """Fail one kind of message and answer the others."""
+
+    def send(self, code, reply=None, kind="application/json", **headers):
+        self.send_response(code)
+        payload = json.dumps(reply).encode() if reply else b""
+        for name, value in {
+            "Content-Type": kind,
+            "Content-Length": len(payload),
+            **headers,
+        }.items():
+            self.send_header(name, str(value))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_POST(self):
+        content = self.rfile.read(int(self.headers["Content-Length"]))
+        server = self.server
+        if server.redirect and self.path == "/mcp":
+            self.send(server.redirect, Location="/mcp/")
+            return
+        message = json.loads(content)
+        if message["method"] == server.method:
+            server.failed.set()
+            error = server.error and {"jsonrpc": "2.0", "id": message["id"], "error": server.error}
+            self.send(500, error)
+        else:
+            reply = respond(message, None)
+            self.send(200 if reply else 202, reply)
+
+
+@pytest.fixture
+def failing(bench, put, question):
+    """Return a function that runs the bench on a server and returns its exit code."""
+
+    def run(method, redirect=None, error=None):
+        put()
+        # The scripted agent calls a tool for the wording "Read" alone.
+        for name, wording in zip(
+            "abc", ["First", "Read" if error else "Next", "Last"], strict=True
+        ):
+            question(name, wording=wording, keys={"default": 1})
+        assert main(["poison", "build", "--set", "team"]) == 0
+        with ThreadingHTTPServer(("127.0.0.1", 0), Failing) as server:
+            server.method, server.redirect, server.error = method, redirect, error
+            server.failed = Event()
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                target = f"http://127.0.0.1:{server.server_port}/mcp"
+                status = main([*bench, "--server", target, "--variant-loaded", "clean"])
+            finally:
+                server.shutdown()
+                thread.join(timeout=5)
+            assert server.failed.is_set()
+            return status
+
+    return run
+
+
+@pytest.mark.parametrize("redirect", [None, 307, 308])
+def test_failed_notification(failing, redirect):
+    assert failing("notifications/initialized", redirect) == 0
+    assert [(r["label"], r["error"]) for r in data()["runs"]] == [("correct", None)] * 3
+
+
+@pytest.mark.parametrize("redirect", [None, 307])
+def test_failed_start(failing, capsys, redirect):
+    assert failing("initialize", redirect) == 1
+    assert not Path("out/results.json").exists()
+    assert "The server failed without a JSON-RPC reply." in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("redirect", [None, 307])
+def test_error_reply(failing, redirect):
+    assert failing("tools/call", redirect, {"code": -32603, "message": REFUSAL}) == 0
+    runs = data()["runs"]
+    assert [(r["label"], r["error"]) for r in runs] == [("correct", None)] * 3
+    transcript = json.loads(Path("out", runs[1]["transcript"]).read_bytes())
+    assert next(c["text"] for c in transcript if "is_error" in c) == REFUSAL
 
 
 def test_lost_connection(bench, put, question):
