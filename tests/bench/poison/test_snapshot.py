@@ -86,6 +86,21 @@ def test_replay_before_snapshot(store, insert, eligible, folder, monkeypatch):
         Reader(root, "poison-data_leak", None)
 
 
+def test_interrupted_import_joins_its_day(store, insert, eligible, folder):
+    day = datetime.now(UTC) - timedelta(days=1)
+    insert(start=day)
+    kept = set(store.root.rglob("*.parquet"))
+    insert(start=day)
+    (part,) = set(store.root.rglob("*.parquet")) - kept
+    staged = part.with_suffix(".parquet.tmp")
+    part.rename(staged)
+    name = staged.relative_to(store.root).as_posix()
+    journal.append(store.root, {"dataset": "botsv1", "files": [], "staged": [name]})
+    eligible()
+    with locked_snapshot(store.root, load_questions(folder)) as snapshot:
+        assert len(snapshot.files) == 1
+
+
 def test_journal_available_during_merge(store, insert, question, run, monkeypatch):
     day = datetime.now(UTC) - timedelta(days=1)
     insert(start=day)

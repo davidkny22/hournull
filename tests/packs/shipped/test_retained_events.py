@@ -382,6 +382,35 @@ def test_remaining_endpoint(packs):
     assert {"40", "x" * 52} <= {v["value"] for v in ev.event["unmapped"].values()}
 
 
+@pytest.mark.parametrize(
+    "raw",
+    [
+        xml(4688, dict(SubjectUserName="bob", NewProcessId=4, NewProcessName="cmd")),
+        xml(7045, dict(ServiceName="s", ImagePath="s.exe"), "Service Control Manager").replace(
+            "<Channel>Security", "<Channel>System"
+        ),
+    ],
+)
+def test_event_without_computer(packs, raw):
+    assert checked(packs, raw).class_name != "base_event"
+    ev = checked(packs, raw.replace("<Computer>pc1</Computer>", ""))
+    assert ev.class_name == "base_event" and ev.activity is None
+
+
+def test_login_port_without_address(packs):
+    fields = dict(TargetUserName="bob", LogonType=3, IpAddress="x" * 52, IpPort=40)
+    ev = checked(packs, xml(4624, fields))
+    assert ev.class_name == "authentication" and "src_endpoint" not in ev.event
+    assert {"40", "x" * 52} <= {v["value"] for v in ev.event["unmapped"].values()}
+
+
+def test_connection_program_without_id(packs):
+    fields = dict(Application="a.exe", SourceAddress="192.0.2.1", DestAddress="192.0.2.2")
+    ev = checked(packs, xml(5156, fields))
+    assert ev.class_name == "network_activity"
+    assert "a.exe" in {v["value"] for v in ev.event["unmapped"].values()}
+
+
 @pytest.mark.parametrize("uri", ["/a", "http://example.org/a"])
 @pytest.mark.parametrize("code", [103, 407])
 def test_repeated_request_and_response(packs, uri, code):

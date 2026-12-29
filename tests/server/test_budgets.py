@@ -7,13 +7,21 @@ import asyncio
 import json
 from time import perf_counter
 
-from hournull.server import budget, open_server, results
+import pytest
+
+from hournull.config.schema import Scope
+from hournull.server import budget, open_server, results, sql_checker, sql_trees, validation
 from hournull.server.tools import call_tool
+from hournull.store import projection, watchdog
+from hournull.store import reader as store_reader
+from hournull.store.contract import TypedQuery
 from hournull.store.reader import call_deadline
 
 from .conftest import sample
 from .connections import client, command, configure, run, serving
 from .test_search import event
+
+LATE = {"code": "error", "reason": "time budget", "rows": []}
 
 
 def test_deadline_before_each_cell(setup, monkeypatch):
@@ -39,6 +47,96 @@ def test_deadline_before_each_cell(setup, monkeypatch):
     )
     assert json.loads(result["text"]) == {"code": "error", "reason": "time budget", "rows": []}
     assert visited == [1]
+
+
+def expire(monkeypatch, owner, name, clock, step):
+    """Let the time of a call run out during a step, counted from 1. Return the list of steps."""
+    steps = []
+    original = getattr(owner, name)
+
+    def run(*args, **kwargs):
+        steps.append(name)
+        if len(steps) == step:
+            monkeypatch.setattr(clock, "monotonic", call_deadline.get)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(owner, name, run)
+    return steps
+
+
+@pytest.mark.parametrize(
+    ("owner", "name"),
+    [
+        (sql_checker._QueryText, "__getitem__"),
+        (sql_checker._Parser, "_advance"),
+        (sql_checker._Generator, "sql"),
+        (sql_trees, "_bare"),
+        (sql_trees, "_normalize"),
+    ],
+)
+def test_expiry_during_check(setup, monkeypatch, owner, name):
+    cfg, reader = open_server(setup[0])
+    steps = expire(monkeypatch, owner, name, budget, 2)
+    query = {"query": "SELECT 1, 2, 3 ORDER BY 1"}
+    capabilities = frozenset({"sql"})
+    result = call_tool(reader, cfg.scopes["reader"], "sql", query, capabilities=capabilities)
+    assert json.loads(result["text"]) == LATE
+    # The tokenizer reads one more character for its error.
+    assert len(steps) <= 3
+
+
+@pytest.mark.parametrize(
+    ("owner", "name", "clock"),
+    [
+        (validation, "index_error", budget),
+        (store_reader, "parent", watchdog),
+    ],
+)
+def test_expiry_during_names(setup, monkeypatch, owner, name, clock):
+    path, store = setup
+    row = sample()
+    row.event["unmapped"] = {"a": "x", "b": "y"}
+    store.publish(store.stage("logs", [row]).staged)
+    cfg, reader = open_server(path)
+    steps = expire(monkeypatch, owner, name, clock, 1)
+    fields = {"fields": ["unmapped.a", "unmapped.b"]}
+    result = call_tool(reader, cfg.scopes["reader"], "search_events", fields)
+    assert json.loads(result["text"]) == LATE
+    assert len(steps) == 1
+
+
+def test_expiry_during_projection(monkeypatch):
+    seen = []
+
+    class Name(str):
+        def split(self, *args):
+            seen.append(str(self))
+            monkeypatch.setattr(watchdog, "monotonic", call_deadline.get)
+            return super().split(*args)
+
+    token = call_deadline.set(float("inf"))
+    try:
+        with pytest.raises(TimeoutError):
+            projection.project({"a": 1, "b": 2}, (Name("a"), Name("b")), [])
+    finally:
+        call_deadline.reset(token)
+    assert seen == ["a"]
+
+
+def test_deadline_ends_with_the_call(setup, monkeypatch):
+    _, store = setup
+    store.publish(store.stage("logs", [sample()]).staged)
+    reader = store.open_readonly()
+    seen = []
+    original = store_reader.events
+
+    def events(*args):
+        seen.append(call_deadline.get())
+        return original(*args)
+
+    monkeypatch.setattr(store_reader, "events", events)
+    reader.run(TypedQuery("search_events"), Scope(("*",), ("*",)))
+    assert seen[0] is not None and call_deadline.get() is None
 
 
 def test_large_result_does_not_stall_another_agent(setup):
