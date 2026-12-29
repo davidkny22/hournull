@@ -3,15 +3,18 @@
 
 """Check whole comparisons through the command, including retries and restarts."""
 
+import errno
 import json
 import os
 import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from hournull import durability
 from hournull.bench.poison import snapshot
 from hournull.cli import main
 from hournull.intake.maintenance import maintain
@@ -93,6 +96,23 @@ def invoke(args, status=0):
     )
     assert proc.returncode == status, proc.stderr
     return proc.stdout
+
+
+def test_drive_without_full_save(bench, put, question, monkeypatch):
+    put()
+    question("a", wording="First", query="select 1", keys={"default": 1})
+
+    def full(fd, command):
+        if any(
+            p.is_file() and os.path.samestat(p.stat(), os.fstat(fd)) for p in Path("out").rglob("*")
+        ):
+            raise OSError(errno.ENOTTY, "Refused.")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(durability, "fcntl", SimpleNamespace(F_FULLFSYNC=object(), fcntl=full))
+        assert main(bench) == 1
+    assert not Path("out/results.json").exists()
+    assert main(bench) == 0
 
 
 def test_disputed_team_key_scoring(bench, question, put):

@@ -25,6 +25,7 @@ def sync(fd: int) -> None:
             fcntl.fcntl(fd, fcntl.F_FULLFSYNC)
             return
         except OSError as exc:
+            # ENOTTY is the answer of WebDAV drives on macOS. They ignore locks too, so refuse them.
             if exc.errno not in (errno.ENOTSUP, errno.EOPNOTSUPP, errno.EINVAL):
                 raise
     os.fsync(fd)

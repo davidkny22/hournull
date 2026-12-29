@@ -3,11 +3,14 @@
 
 """Drive publication and recovery through the command with faults on disk."""
 
+import errno
 import json
 import os
 import stat
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -44,6 +47,16 @@ def test_journal_sync(logs, monkeypatch):
     monkeypatch.setattr(Path, "rename", publish)
     assert main(CMD) == 0
     assert order == ["journal", "publish"]
+
+
+def test_drive_without_full_save(logs, monkeypatch):
+    (logs / "a").write_bytes(FIRST)
+    full = Mock(side_effect=OSError(errno.ENOTTY, "Refused."))
+    with monkeypatch.context() as patch:
+        patch.setattr(durability, "fcntl", SimpleNamespace(F_FULLFSYNC=object(), fcntl=full))
+        assert main(CMD) == 1
+    assert main(CMD) == 0
+    assert messages() == [("first",)]
 
 
 @pytest.mark.parametrize("point", ["rename", "generation"])

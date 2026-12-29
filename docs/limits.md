@@ -11,6 +11,7 @@
 - **What an agent reads goes to the provider of its model.** [Models and providers](providers.md#what-a-service-keeps) says what each provider states about keeping it.
 - **The limits of a scope are for one call.** Nothing limits how many calls an agent makes. The memory of several scopes adds up.
 - **The files aren't encrypted.** hournull's copy of your logs, the downloads and the audit log are ordinary files.
+- **On a Mac, hournull can't keep its files on a WebDAV drive.** Imports fail if hournull's copy of the logs is there, tool calls fail if the audit log is there, and `bench` and `report` fail if the results folder is there. You can't tell from the error messages that the drive is the cause. Apple's driver ignores the locks that keep two writers out of the same file, so events could be stored twice and the audit log could break. Keep all three on a drive of the computer.
 
 ## The audit log
 
@@ -42,7 +43,6 @@
 ## Known issues
 
 - **Some incomplete Sysmon events are rejected.** This happens to an event without a computer name, a file name or any address if its kind of event needs one. The import report counts them and tells you why. Export these events whole.
-- **Some network drives on a Mac don't work.** They refuse the full save that hournull asks for, and the import says that the journal couldn't be opened. Keep hournull's copy of the logs and the audit log on a drive of the computer.
 - **`bench` can stop before the first question.** This happens when an MCP server answers a notification with an HTTP 5xx error. Make the server answer notifications with 202.
 - **Broken characters can end a conversation with a Gemini or Bedrock model.** If a reply contains one, the provider may refuse to answer the later questions about that attack. `--conversation question` limits the damage to a single question.
 - **Very long SQL queries can run over the time limit.** A query of more than about a million characters can end one or two seconds too late. Split it up.
