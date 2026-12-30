@@ -1,7 +1,7 @@
 # Copyright 2026 David Kogan
 # SPDX-License-Identifier: Apache-2.0
 
-"""Exercise listing errors while the rest of the import continues."""
+"""Exercise folders that cannot be listed or opened while the rest of the import continues."""
 
 import errno
 import os
@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from hournull.cli import main
-from hournull.intake import watch
+from hournull.intake import folders, watch
 
 from .test_ingest import CMD, ONE, TWO, rows
 
@@ -46,6 +46,263 @@ def test_listing(logs, blocked, target, capsys):
         assert [r["event"]["message"] for r in rows()] == ["Server.."]
     else:
         assert not rows()
+
+
+@pytest.fixture
+def locked(logs, monkeypatch):
+    """Return a folder of two logs, and a function that lets files be listed but not opened."""
+    folder = logs / "locked"
+    folder.mkdir()
+    (folder / "one").write_bytes(TWO)
+    (folder / "two").write_bytes(TWO.replace(b"Next", b"Last"))
+    state = [False]
+    if os.name == "posix" and os.geteuid() != 0:
+        yield folder, lambda closed: folder.chmod(0o444 if closed else 0o755)
+        folder.chmod(0o755)
+        return
+    # Windows has no such folder, and root may open every file.
+    for name in ("stat", "lstat", "open"):
+        real = getattr(os, name)
+
+        def refuse(path, *args, real=real, **kwargs):
+            if state[0] and not isinstance(path, int) and Path(path).absolute().parent == folder:
+                raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(path))
+            return real(path, *args, **kwargs)
+
+        monkeypatch.setattr(os, name, refuse)
+    yield folder, lambda closed: state.__setitem__(0, closed)
+
+
+def test_locked_folder(logs, locked, capsys):
+    _folder, lock = locked
+    (logs / "open").write_bytes(ONE)
+    lock(True)
+    assert main([*CMD, "logs"]) == 1
+    error = capsys.readouterr().err
+    assert error.count(ascii(str(Path("logs/locked")))) == 1
+    assert [r["event"]["message"] for r in rows()] == ["Server.."]
+    lock(False)
+    assert main([*CMD, "logs"]) == 0
+    assert sorted(r["event"]["message"] for r in rows()) == ["Last.", "Next.", "Server.."]
+
+
+def test_file_in_locked_folder(logs, locked, capsys):
+    _, lock = locked
+    (logs / "open").write_bytes(ONE)
+    lock(True)
+    assert main([*CMD, "logs/locked/one", "logs/open"]) == 1
+    out = capsys.readouterr().out
+    assert ascii(str(Path("logs/locked/one"))) in out and "written 1" in out
+    assert [r["event"]["message"] for r in rows()] == ["Server.."]
+
+
+def test_file_removed_after_listing(logs, monkeypatch, capsys):
+    (logs / "open").write_bytes(ONE)
+    (logs / "gone").write_bytes(TWO)
+    scan = folders.scan
+
+    def listing(directory):
+        found = scan(directory)
+        (logs / "gone").unlink()
+        return found
+
+    monkeypatch.setattr(folders, "scan", listing)
+    assert main([*CMD, "logs"]) == 0
+    captured = capsys.readouterr()
+    assert not captured.err and "gone" not in captured.out
+    assert len(rows()) == 1
+
+
+def link(target, path):
+    try:
+        path.symlink_to(target)
+    except OSError:
+        pytest.skip("This account may not make links.")
+
+
+DEVICE = pytest.param(
+    "/dev/null", marks=pytest.mark.skipif(os.name == "nt", reason="Windows has no such file.")
+)
+
+
+@pytest.mark.parametrize("target", ["loop", "missing", "open/name", "a?b*", DEVICE])
+@pytest.mark.parametrize("watching", [False, True])
+def test_link_to_no_file(logs, target, watching, monkeypatch, capsys):
+    (logs / "open").write_bytes(ONE)
+    link(target, logs / "loop")
+    polls = []
+
+    def advance(delay):
+        polls.append(delay)
+        if len(polls) == 3:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(watch, "time", SimpleNamespace(monotonic=lambda: len(polls), sleep=advance))
+    options = ["--watch", "logs", "--watch-settle", "1"] if watching else ["logs"]
+    assert main([*CMD, *options]) == 0
+    captured = capsys.readouterr()
+    assert not captured.err and "loop" not in captured.out
+    assert len(rows()) == 1
+
+
+def test_link_into_locked_folder(logs, tmp_path, monkeypatch, capsys):
+    (logs / "open").write_bytes(ONE)
+    target = tmp_path / "other"
+    target.write_bytes(TWO)
+    link(target, logs / "link")
+    for name in ("stat", "open"):
+        real = getattr(os, name)
+
+        def refuse(path, *args, real=real, **kwargs):
+            if path in (Path("logs/link"), str(Path("logs/link"))) and kwargs.get(
+                "follow_symlinks", True
+            ):
+                raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(path))
+            return real(path, *args, **kwargs)
+
+        monkeypatch.setattr(os, name, refuse)
+    assert main([*CMD, "logs"]) == 1
+    captured = capsys.readouterr()
+    assert not captured.err
+    assert ascii(str(Path("logs/link"))) in captured.out
+    assert [r["event"]["message"] for r in rows()] == ["Server.."]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows counts this link as broken.")
+def test_link_to_long_name(logs, capsys):
+    (logs / "open").write_bytes(ONE)
+    link("x" * 300, logs / "link")
+    assert main([*CMD, "logs"]) == 1
+    assert ascii(str(Path("logs/link"))) in capsys.readouterr().out
+    assert len(rows()) == 1
+
+
+# Windows refuses files from 260 UTF-16 units on and folders from 256 on, and an emoji takes two.
+# Code 3 stands for a missing folder, 53 and 67 for a file server that cannot be reached.
+@pytest.mark.parametrize(
+    ("full", "code", "named"),
+    [
+        ("x" * 256, 3, True),
+        ("\U0001f600" * 128, 3, True),
+        ("x" * 240, 3, False),
+        ("x" * 260, 2, False),
+        ("x" * 240, 53, True),
+        ("x" * 240, 67, True),
+    ],
+)
+@pytest.mark.parametrize("watching", [False, True])
+def test_wrongly_missing(logs, full, code, named, watching, monkeypatch, capsys):
+    (logs / "open").write_bytes(ONE)
+    (logs / "file").write_bytes(TWO)
+    (logs / "folder").mkdir()
+    file, folder = Path("logs/file"), Path("logs/folder")
+    absolute, polls = os.path.abspath, []
+
+    def lose(module, name, lost):
+        original = getattr(module, name)
+
+        def missing(path, *args, **kwargs):
+            if not isinstance(path, int) and Path(path) == lost:
+                error = FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), str(path))
+                error.winerror = code
+                raise error
+            return original(path, *args, **kwargs)
+
+        monkeypatch.setattr(module, name, missing)
+
+    def advance(delay):
+        polls.append(delay)
+        if len(polls) == 3:
+            raise KeyboardInterrupt
+
+    lose(Path, "stat", file)
+    lose(os, "scandir", folder)
+    monkeypatch.setattr(os.path, "abspath", lambda p: full if p in (file, folder) else absolute(p))
+    monkeypatch.setattr(watch, "time", SimpleNamespace(monotonic=lambda: len(polls), sleep=advance))
+    options = ["--watch", "logs", "--watch-settle", "1"] if watching else ["logs"]
+    assert main([*CMD, *options]) == int(named and not watching)
+    captured = capsys.readouterr()
+    messages = captured.err if watching else captured.out
+    assert messages.count(ascii(str(file))) == named * max(1, len(polls))
+    assert captured.err.count(ascii(str(folder))) == named
+    assert len(rows()) == 1
+
+
+@pytest.mark.parametrize("name_too", [False, True])
+def test_unreadable_file(logs, monkeypatch, capsys, name_too):
+    (logs / "open").write_bytes(ONE)
+    (logs / "damaged").write_bytes(TWO)
+    for method in ("stat", "lstat"):
+        original = getattr(Path, method)
+
+        def fail(path, original=original, link=method == "lstat", **kwargs):
+            follow = not link and kwargs.get("follow_symlinks", True)
+            if path.name == "damaged" and (name_too or follow):
+                raise OSError(errno.EIO, os.strerror(errno.EIO), str(path))
+            return original(path, **kwargs)
+
+        monkeypatch.setattr(Path, method, fail)
+    main([*CMD, "logs"])
+    captured = capsys.readouterr()
+    assert ascii(str(Path("logs/damaged"))) in captured.out and not captured.err
+
+
+def test_watch_locked_folder(logs, locked, monkeypatch, capsys):
+    _, lock = locked
+    lock(True)
+    polls = []
+
+    def advance(delay):
+        polls.append(capsys.readouterr())
+        if len(polls) == 2:
+            lock(False)
+        if len(polls) == 5:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(watch, "time", SimpleNamespace(monotonic=lambda: len(polls), sleep=advance))
+    assert main([*CMD, "--watch", "logs", "--watch-settle", "1"]) == 0
+    for name in ("one", "two"):
+        path = ascii(str(Path("logs/locked", name)))
+        assert [i for i, p in enumerate(polls) if path in p.err] == [0, 1]
+    assert len(rows()) == 2
+
+
+def test_watch_many_locked_folders(logs, monkeypatch):
+    # A file that fails for another reason must not use up the one wait of a poll.
+    (logs / "damaged").write_bytes(TWO)
+    scan = folders.scan
+    monkeypatch.setattr(folders, "scan", lambda path: (sorted(scan(path)[0]), set()))
+    for name in ("one", "two", "three"):
+        (logs / name).mkdir()
+        (logs / name / "log").write_bytes(ONE)
+    refuse = PermissionError(errno.EACCES, os.strerror(errno.EACCES))
+    stat, retry = Path.stat, watch.retry_permission
+    polls, waits = [], []
+
+    def closed(path, **kwargs):
+        if path.name == "damaged":
+            raise OSError(errno.EIO, os.strerror(errno.EIO))
+        if path.name == "log":
+            raise refuse
+        return stat(path, **kwargs)
+
+    def counted(operation):
+        try:
+            return retry(operation)
+        except PermissionError:
+            waits.append(len(polls))
+            raise
+
+    def advance(delay):
+        polls.append(delay)
+        if len(polls) == 2:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(Path, "stat", closed)
+    monkeypatch.setattr(watch, "retry_permission", counted)
+    monkeypatch.setattr(watch, "time", SimpleNamespace(monotonic=lambda: len(polls), sleep=advance))
+    assert main([*CMD, "--watch", "logs"]) == 0
+    assert waits == [0, 1]
 
 
 def test_missing_watch_directory(logs, monkeypatch, capsys):

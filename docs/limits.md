@@ -22,6 +22,7 @@
 
 - **hournull reads a file once.** If you add more logs to the file after importing it, they won't be imported. The report names the file.
 - **Some records can end up in hournull twice.** This can happen if you import an older and shorter copy of a file after the file itself. It can also happen if the source gives you one record in two different files.
+- **Windows can't open very long paths by default.** `ingest` names the files and folders whose paths have about 260 characters or more, and it imports the rest. To import them too, move the logs to a shorter path or turn on [long paths](https://learn.microsoft.com/windows/win32/fileio/maximum-file-path-limitation) in Windows.
 - **Very late records from OpenSearch are left out.** If a record arrives in OpenSearch later than `catch_up_hours`, it is not imported and hournull does not tell you.
 
 ## The benchmark
@@ -40,7 +41,6 @@
 
 ## Known issues
 
-- **`ingest` stops at folders that it can list but not open.** Give the account the right to enter the folder. On macOS and Linux, that's `chmod u+x`.
 - **Some incomplete Sysmon events are rejected.** This happens to an event without a computer name, a file name or any address if its kind of event needs one. The import report counts them and tells you why. Export these events whole.
 - **Some network drives on a Mac don't work.** They refuse the full save that hournull asks for, and the import says that the journal couldn't be opened. Keep hournull's copy of the logs and the audit log on a drive of the computer.
 - **`bench` can stop before the first question.** This happens when an MCP server answers a notification with an HTTP 5xx error. Make the server answer notifications with 202.

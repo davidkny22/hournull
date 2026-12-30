@@ -7,6 +7,7 @@ import sys
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 
 from hournull.shared_files import retry_permission
@@ -89,17 +90,19 @@ def watch(
                 path: item for path, item in seen.items() if not blocked.isdisjoint(path.parents)
             }
         ready = []
+        patient = True
         for path in paths:
             try:
-                if not retry_permission(path.is_file):
-                    continue
-                info = retry_permission(path.stat)
-            except FileNotFoundError:
-                continue
-            except OSError:
+                look = partial(folders.details, path)
+                # Wait for one refused file in each poll. A wait for each would delay every import.
+                info = retry_permission(look) if patient else look()
+            except OSError as exc:
+                patient = patient and not isinstance(exc, PermissionError)
                 print(f"hournull could not inspect {str(path)!a}. It will retry.", file=sys.stderr)
                 if path in seen:
                     current[path] = seen[path]
+                continue
+            if not info:
                 continue
             item = seen.get(path)
             if not item or (item.size, item.modified) != (info.st_size, info.st_mtime_ns):

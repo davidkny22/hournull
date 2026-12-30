@@ -9,6 +9,18 @@ starts with **Breaking:**.
 
 ## [Unreleased]
 
+### Fixed
+
+- Importing a folder no longer stops when hournull can't open one of the folders inside it. It
+  imports the rest and tells you which folder it couldn't open.
+- Importing tells you about files that it can't read because their folder is locked, and `ingest`
+  exits with 1. On Python 3.14 and newer, it used to skip them without a message.
+- On Windows, importing tells you about files whose paths are too long for the system, and `ingest`
+  exits with 1. It used to skip them without a message.
+- On Windows, importing tells you about links to a file server that it can't reach, and `ingest`
+  exits with 1. It used to skip them without a message.
+- `ingest --watch` no longer slows down when hournull can't open a folder that holds many files.
+
 ## [0.1.0] - 2026-12-28
 
 The first version.
