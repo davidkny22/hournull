@@ -10,6 +10,7 @@ from unittest.mock import Mock, call
 import pytest
 
 from hournull import durability
+from hournull.audit import journal
 
 from .support import records, send, write
 
@@ -32,6 +33,29 @@ def test_audit_save(tmp_path, monkeypatch, unsupported):
     if unsupported is not None:
         expected.append(call.plain(fd))
     assert saves.mock_calls == expected
+
+
+def test_audit_repair_save(tmp_path, monkeypatch, full_saves):
+    write(tmp_path, 1)
+    assert full_saves.hold(tmp_path / "chain_uid")
+    path = next(tmp_path.glob("*.jsonl"))
+    size = path.stat().st_size
+    path.write_bytes(path.read_bytes() + b'{"unfinished"')
+    full_saves.clear()
+    write(tmp_path, 1)
+    assert full_saves.hold(path, size) and full_saves.hold(path)
+    save = journal._write
+
+    def fail(stream, data):
+        stream.write(data)
+        monkeypatch.setattr(journal, "_write", save)
+        raise OSError(errno.EIO, "Disk error.")
+
+    monkeypatch.setattr(journal, "_write", fail)
+    full_saves.clear()
+    assert json.loads(send(tmp_path)["text"])["code"] == "error"
+    assert full_saves.hold(path)
+    assert len(records(tmp_path)) == 2
 
 
 @pytest.mark.parametrize("code", [errno.EIO, errno.ENOTTY])

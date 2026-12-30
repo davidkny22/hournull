@@ -29,6 +29,15 @@ def line(instant, message):
     return f'{{"at":"{instant.isoformat()}","msg":"{message}"}}\n'
 
 
+def test_damaged_dataset_list(logs, capsys):
+    (logs.parent / "datasets").mkdir()
+    (logs.parent / "datasets/broken.yaml").write_text("files: [")
+    (logs / "log").write_text(line(datetime.now(UTC), "first"))
+    assert main([*CMD, "logs"]) == 0
+    captured = capsys.readouterr()
+    assert "written 1" in captured.out and "maintenance" in captured.err
+
+
 @pytest.fixture
 def partition(logs):
     instant = datetime.now(UTC) - timedelta(days=2)

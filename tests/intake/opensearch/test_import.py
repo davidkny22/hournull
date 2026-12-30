@@ -83,6 +83,15 @@ def test_search_without_id(cluster, fault):
     assert not cluster.pits
 
 
+def test_full_saves(cluster, full_saves):
+    c = cluster
+    c.docs = [doc(c, "first")]
+    assert run(c) == 0
+    assert messages() == ["first"]
+    ids = [p for p in (ROOT / "_sources/siem").iterdir() if p.is_file()]
+    assert ids and all(map(full_saves.hold, ids))
+
+
 def test_close(cluster):
     c = cluster
     c.docs = [doc(c, "first")]

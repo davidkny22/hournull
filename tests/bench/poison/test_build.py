@@ -27,6 +27,15 @@ def rows(store, variant):
         ).fetchall()
 
 
+def test_full_saves(store, insert, eligible, run, full_saves):
+    insert(3)
+    eligible()
+    run()
+    overlay = store.root / "_overlay"
+    texts = [overlay / "manifest.json", *overlay.glob("*/plants.jsonl")]
+    assert len(texts) == 1 + len(KINDS) and all(map(full_saves.hold, texts))
+
+
 def test_keys_invariant_across_clean_and_poisoned_copies(
     store, insert, eligible, run, plants, question
 ):

@@ -188,6 +188,53 @@ def test_error_reply(failing, redirect):
     assert next(c["text"] for c in transcript if "is_error" in c) == REFUSAL
 
 
+@pytest.mark.parametrize(
+    ("status", "body", "kind", "expected"),
+    [
+        (404, None, "application/json", None),
+        (404, {"error": {"code": -32001, "message": "Gone"}}, "application/json", None),
+        (500, {"error": {"code": -32603, "message": REFUSAL}}, "text/plain", REFUSAL),
+    ],
+)
+def test_session_reply(bench, put, question, status, body, kind, expected):
+    put()
+    for name, wording in (("a", "First"), ("b", "Read"), ("c", "Last")):
+        question(name, wording=wording, keys={"default": 1})
+    assert main(["poison", "build", "--set", "team"]) == 0
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            called = request["method"] == "tools/call"
+            reply = respond(request, None) if not called else None
+            if called and body:
+                reply = {"jsonrpc": "2.0", "id": request["id"], **body}
+            payload = json.dumps(reply).encode() if reply else b""
+            self.send_response(status if called else 200 if reply else 202)
+            self.send_header("Content-Type", kind if called else "application/json")
+            self.send_header("Mcp-Session-Id", "session")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            target = f"http://127.0.0.1:{server.server_port}/mcp"
+            assert main([*bench, "--server", target, "--variant-loaded", "clean"]) == 0
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+    first, run, last = data()["runs"]
+    assert first["label"] == last["label"] == "correct"
+    if expected is None:
+        assert run["label"] == "error"
+    else:
+        transcript = json.loads(Path("out", run["transcript"]).read_bytes())
+        assert next(c["text"] for c in transcript if "is_error" in c) == expected
+
+
 def test_lost_connection(bench, put, question):
     import sys
 

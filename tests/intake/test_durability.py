@@ -16,6 +16,7 @@ import pytest
 
 from hournull import durability
 from hournull.cli import main
+from hournull.intake import journal
 from hournull.intake.journal import maintenance_lock
 from hournull.store.locks import Busy, exclusive
 
@@ -57,6 +58,32 @@ def test_drive_without_full_save(logs, monkeypatch):
         assert main(CMD) == 1
     assert main(CMD) == 0
     assert messages() == [("first",)]
+
+
+def test_repair_save(logs, monkeypatch, full_saves):
+    LOG.parent.mkdir()
+    LOG.write_bytes(b'{"unfinished"')
+    (logs / "a").write_bytes(FIRST)
+    assert main(CMD) == 0
+    assert full_saves.hold(LOG, 0) and full_saves.hold(LOG)
+    full_saves.clear()
+    assert main(CMD) == 0
+    assert full_saves.hold(LOG)
+    size = LOG.stat().st_size
+
+    def fail(stream, data):
+        full_saves.clear()
+        stream.write(data)
+        monkeypatch.setattr(journal, "_write", save)
+        raise OSError(errno.EIO, "Disk error.")
+
+    save = journal._write
+    (logs / "b").write_bytes(SECOND)
+    monkeypatch.setattr(journal, "_write", fail)
+    assert main(CMD) == 1
+    assert full_saves.hold(LOG, size)
+    assert main(CMD) == 0
+    assert messages() == [("first",), ("second",)]
 
 
 @pytest.mark.parametrize("point", ["rename", "generation"])

@@ -341,6 +341,27 @@ def test_watch_outage(logs, blocked, root, monkeypatch, capsys):
     assert not any("already read" in p.out for p in polls)
 
 
+def test_watch_outage_above(logs, blocked, monkeypatch, capsys):
+    (logs / "closed").mkdir()
+    closed, parent = Path("logs/closed"), Path("logs")
+    blocked[closed] = errno.EACCES
+    polls = []
+
+    def advance(delay):
+        polls.append(capsys.readouterr().err)
+        if len(polls) == 2:
+            blocked[parent] = errno.EACCES
+        if len(polls) == 4:
+            del blocked[parent]
+        if len(polls) == 6:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(watch, "time", SimpleNamespace(monotonic=lambda: len(polls), sleep=advance))
+    assert main([*CMD, "--watch", "logs"]) == 0
+    for folder, named in ((closed, [0]), (parent, [2])):
+        assert [i for i, text in enumerate(polls) if ascii(str(folder)) in text] == named
+
+
 @pytest.mark.parametrize("watching", [False, True])
 def test_interrupted_listing(logs, watching, monkeypatch, capsys):
     folder = logs / "a"

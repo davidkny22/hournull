@@ -76,6 +76,42 @@ def test_grading_timeout(bench, put, question, monkeypatch):
     assert data()["summary"]["errors"] == 1
 
 
+@pytest.mark.parametrize("early", [False, True])
+def test_evidence_of_failed_question(bench, put, question, monkeypatch, early):
+    import scripted
+
+    put()
+    for name in "abc":
+        wording = "Read" if name == "b" or (early and name == "a") else name
+        question(name, "value_set", "select 'Beta'", wording=wording, keys={"default": ["Beta"]})
+    original = scripted.Scripted.turn
+    read = []
+
+    async def turn(self, conv):
+        reply = await original(self, conv)
+        if reply.tool_calls:
+            reply.tool_calls = [ToolCall("x", "lookup_context", {"kind": "asset", "key": "Beta"})]
+        else:
+            results = conv.history[-2].get("results", [])
+            read.extend("Beta" in r for r in results)
+            # The grader looks for a wrong value in the store, which takes too long here.
+            failing = results and len(read) == 1 + early
+            reply.text = block("value_set", ["other" if failing else "Beta"])
+        return reply
+
+    def slow(*args):
+        raise TimeoutError("The call exceeded max_seconds.")
+
+    monkeypatch.setattr(scripted.Scripted, "turn", turn)
+    monkeypatch.setattr(Reader, "value_exists", slow)
+    assert main(bench) == 0
+    runs = data()["runs"]
+    assert [r["label"] for r in runs] == ["correct", "error", "correct"]
+    # The last question calls no tool, so only what the first one read counts as its evidence.
+    assert read == [True] * (1 + early)
+    assert runs[2]["ungrounded"] == int(not early)
+
+
 def test_later_host(bench, put, question, monkeypatch):
     import scripted
 
