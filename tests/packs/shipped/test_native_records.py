@@ -280,6 +280,24 @@ def test_wazuh_columns(packs, data, columns, domain):
         assert "evidences.0.user" in ev.flagged
 
 
+@pytest.mark.parametrize(
+    ("eventdata", "user"),
+    [
+        ({"targetUserName": "LAB\\kim"}, {"name": "kim", "domain": "LAB"}),
+        ({"targetUserName": "LAB\\kim", "targetDomainName": "-"}, {"name": "kim", "domain": "LAB"}),
+        ({"targetUserName": "kim", "subjectUserName": "OTHER\\lee"}, {"name": "kim"}),
+        ({"targetUserName": "-", "subjectUserName": "LAB\\kim"}, {"name": "LAB\\kim"}),
+        ({"ipAddress": "203.0.113.9", "subjectUserName": ""}, None),
+        ({"ipAddress": "203.0.113.9", "subjectUserName": "N/A"}, None),
+    ],
+    ids=["target", "no target domain", "two accounts", "subject", "empty name", "no name"],
+)
+def test_wazuh_domain_inside_a_name(packs, eventdata, user):
+    data = {"win": {"eventdata": eventdata}}
+    ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
+    assert ev.event["evidences"][0].get("user") == user
+
+
 def test_wazuh_keeps_what_it_does_not_use(packs):
     data = {
         "srcip": "192.0.2.1",

@@ -31,7 +31,7 @@ routes:
       evidences.0.src_endpoint.ip:
         - {from: data.srcip}
         - {from: data.src_ip}
-        - {from: data.win.eventdata.ipAddress, transform: &absent [{map_values: {"-": null}}]}
+        - {from: data.win.eventdata.ipAddress, transform: &absent [{map_values: {"": null, "-": null, "N/A": null}}]}
         - {from: data.win.eventdata.sourceIp}
         - {from: data.aws.sourceIPAddress}
       evidences.0.dst_endpoint.ip:
@@ -49,12 +49,13 @@ routes:
         - {from: data.dstuser, transform: *account}
         - {from: data.win.eventdata.targetUserName, transform: *account}
         - {from: data.win.eventdata.user, transform: *account}
-        - {from: data.win.eventdata.subjectUserName, transform: *account}
+        - {from: data.win.eventdata.subjectUserName, transform: *absent}
         - {from: data.aws.userIdentity.userName}
-      # The domain of the subject belongs to another account when the target has none, so it stays
-      # under unmapped.
+      # The domain of the subject belongs to another account when the target has none. So its field
+      # stays under unmapped, and a domain inside the subject's name stays in that name.
       evidences.0.user.domain:
         - {from: data.dstuser, transform: *domain}
+        - {from: data.win.eventdata.targetUserName, transform: *domain}
         - {from: data.win.eventdata.targetDomainName, transform: *absent}
         - {from: data.win.eventdata.user, transform: *domain}
     flagged: [raw_data, evidences.0.url, evidences.0.actor.user, evidences.0.user, metadata.log_source, finding_info.title, finding_info.types]
