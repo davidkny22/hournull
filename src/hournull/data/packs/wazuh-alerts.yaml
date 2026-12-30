@@ -27,8 +27,17 @@ routes:
       device.name: {from: agent.name}
       device.hostname: {from: agent.name, transform: [short_host]}
       device.ip: {from: agent.ip}
-      evidences.0.src_endpoint.ip: {from: data.srcip}
-      evidences.0.dst_endpoint.ip: {from: data.dstip}
+      # Alerts from Windows, Suricata and AWS keep the names that their own logs use.
+      evidences.0.src_endpoint.ip:
+        - {from: data.srcip}
+        - {from: data.src_ip}
+        - {from: data.win.eventdata.ipAddress, transform: &absent [{map_values: {"-": null}}]}
+        - {from: data.win.eventdata.sourceIp}
+        - {from: data.aws.sourceIPAddress}
+      evidences.0.dst_endpoint.ip:
+        - {from: data.dstip}
+        - {from: data.dest_ip}
+        - {from: data.win.eventdata.destinationIp}
       evidences.0.url.url_string: {from: data.url}
       evidences.0.actor.user.name:
         from: data.srcuser
@@ -36,8 +45,17 @@ routes:
       evidences.0.actor.user.domain:
         from: data.srcuser
         transform: &domain [account_domain]
-      evidences.0.user.name: {from: data.dstuser, transform: *account}
-      evidences.0.user.domain: {from: data.dstuser, transform: *domain}
+      evidences.0.user.name:
+        - {from: data.dstuser, transform: *account}
+        - {from: data.win.eventdata.targetUserName, transform: *account}
+        - {from: data.win.eventdata.user, transform: *account}
+        - {from: data.win.eventdata.subjectUserName, transform: *account}
+        - {from: data.aws.userIdentity.userName}
+      evidences.0.user.domain:
+        - {from: data.dstuser, transform: *domain}
+        - {from: data.win.eventdata.targetDomainName, transform: *absent}
+        - {from: data.win.eventdata.user, transform: *domain}
+        - {from: data.win.eventdata.subjectDomainName, transform: *absent}
     flagged: [raw_data, evidences.0.url, evidences.0.actor.user, evidences.0.user, metadata.log_source, finding_info.title, finding_info.types]
     observables: &columns
       action: finding_info.title

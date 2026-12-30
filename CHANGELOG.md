@@ -42,6 +42,10 @@ starts with **Breaking:**.
 - If an OpenSearch import with `--since` is cut off, the next import reads the rest. It used to skip
   the missing time without a message when newer logs were already there. If that happened to you,
   import once more with the same `--since`.
+- Searches by IP address and by user find Wazuh alerts from Windows, Suricata and AWS CloudTrail.
+  They used to miss them. To correct alerts that you have already imported, you need all the log
+  files of that dataset. Delete the dataset with `hournull datasets drop`, then import the log files
+  and any context file again.
 
 ## [0.1.0] - 2026-12-28
 

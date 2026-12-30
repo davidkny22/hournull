@@ -197,6 +197,80 @@ def test_wazuh_user(packs, key):
     assert user.get("actor", user)["user"] == {"name": name}
 
 
+WINDOWS = {"targetUserName": "kim", "targetDomainName": "LAB", "ipAddress": "203.0.113.9"}
+SUBJECT = {"subjectUserName": "kim", "subjectDomainName": "LAB"}
+
+
+@pytest.mark.parametrize(
+    ("data", "columns", "domain"),
+    [
+        (
+            {
+                "win": {
+                    "eventdata": WINDOWS
+                    | {"subjectUserName": "WEB1$", "subjectDomainName": "OTHER"}
+                }
+            },
+            "su",
+            "LAB",
+        ),
+        (
+            {
+                "win": {
+                    "eventdata": SUBJECT
+                    | {"targetUserName": "-", "targetDomainName": "-", "ipAddress": "-"}
+                }
+            },
+            "u",
+            "LAB",
+        ),
+        (
+            {
+                "win": {
+                    "eventdata": {
+                        "user": "LAB\\kim",
+                        "sourceIp": "203.0.113.9",
+                        "destinationIp": "10.0.0.5",
+                    }
+                }
+            },
+            "sdu",
+            "LAB",
+        ),
+        ({"src_ip": "203.0.113.9", "dest_ip": "10.0.0.5"}, "sd", None),
+        (
+            {"aws": {"sourceIPAddress": "203.0.113.9", "userIdentity": {"userName": "kim"}}},
+            "su",
+            None,
+        ),
+    ],
+    ids=["logon", "logon without a target", "sysmon", "suricata", "cloudtrail"],
+)
+def test_wazuh_columns(packs, data, columns, domain):
+    ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
+    found = {"s": ("src_ip", "203.0.113.9"), "d": ("dst_ip", "10.0.0.5"), "u": ("user", "kim")}
+    expected = dict(found[c] for c in columns)
+    assert {k: ev.observables.get(k) for k, _ in found.values()} == dict.fromkeys(
+        ("src_ip", "dst_ip", "user")
+    ) | expected
+    if "u" in columns:
+        user = ev.event["evidences"][0]["user"]
+        assert user == {"name": "kim"} | ({"domain": domain} if domain else {})
+        assert "evidences.0.user" in ev.flagged
+
+
+def test_wazuh_keeps_what_it_does_not_use(packs):
+    data = {
+        "srcip": "192.0.2.1",
+        "src_ip": "203.0.113.9",
+        "dstuser": "kim",
+        "win": {"eventdata": WINDOWS},
+    }
+    ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
+    assert ev.observables["src_ip"] == "192.0.2.1"
+    assert "203.0.113.9" in str(ev.event["unmapped"])
+
+
 def test_unterminated_quote():
     from hournull.packs.pairs import kv
 
