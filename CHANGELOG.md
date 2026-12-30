@@ -39,6 +39,9 @@ starts with **Breaking:**.
 - When a folder in `HOURNULL_PATH` is missing or empty, for example because its share isn't
   connected, an import no longer deletes the logs that its dataset lists protect from
   `retention_days`.
+- If an OpenSearch import with `--since` is cut off, the next import reads the rest. It used to skip
+  the missing time without a message when newer logs were already there. If that happened to you,
+  import once more with the same `--since`.
 
 ## [0.1.0] - 2026-12-28
 

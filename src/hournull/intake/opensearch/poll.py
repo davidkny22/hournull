@@ -211,15 +211,12 @@ class Poll:
         source = self.job.config.sources[self.name]
         end = int(now.timestamp()) // 60 * MINUTE
         cutoff = int((now - timedelta(hours=source.catch_up_hours)).timestamp() * 1000)
+        # A pass that was cut off can leave a gap in front of minutes that were read before it.
+        gaps = [span_end for _, span_end in self.state.finished[:1]]
         start = (
             since
             if since is not None
-            else min(
-                self.state.counts,
-                default=self.state.finished[-1][1]
-                if self.state.finished
-                else cutoff // MINUTE * MINUTE,
-            )
+            else min([*self.state.counts, *gaps], default=cutoff // MINUTE * MINUTE)
         )
         pending = Pending(self.job, self.name, self.state)
         missing = None
