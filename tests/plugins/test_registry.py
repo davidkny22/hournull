@@ -7,7 +7,7 @@ import pytest
 
 from hournull import plugins
 from hournull.config import ConfigError, load_config
-from hournull.plugins import Registry, files
+from hournull.plugins import Registry, UnreadableFolder, files
 
 
 def register(root, name, entries):
@@ -86,6 +86,32 @@ def test_search_order(tmp_path, monkeypatch, kind):
         second / kind / "a.yaml",
         shipped / "b.yaml",
     )
+
+
+@pytest.mark.parametrize("state", ["missing", "empty", "file"])
+def test_folder_that_holds_nothing(tmp_path, monkeypatch, state):
+    team = tmp_path / "team"
+    if state == "empty":
+        team.mkdir()
+    elif state == "file":
+        team.touch()
+    other = tmp_path / "other"
+    (other / "packs").mkdir(parents=True)
+    monkeypatch.setenv("HOURNULL_PATH", os.pathsep.join(map(str, (other, team))))
+    for kind in ("packs", "questions", "datasets"):
+        with pytest.raises(UnreadableFolder) as caught:
+            files(kind)
+        assert ascii(str(team)) in str(caught.value)
+        assert ascii(str(other)) not in str(caught.value)
+
+
+@pytest.mark.parametrize("held", ["packs", "questions", "datasets"])
+def test_folder_with_one_kind(tmp_path, monkeypatch, held):
+    (tmp_path / held).mkdir()
+    (tmp_path / held / "ours.yaml").touch()
+    monkeypatch.setenv("HOURNULL_PATH", str(tmp_path))
+    for kind in ("packs", "questions", "datasets"):
+        assert (tmp_path / held / "ours.yaml" in files(kind)) == (kind == held)
 
 
 def test_link_to_folder_above(tmp_path, monkeypatch):

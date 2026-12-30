@@ -22,8 +22,9 @@ COLUMNS = ["src_ip", "dst_ip", "user", "host", "process", "url", "domain", "file
 
 def test_shipped_packs(tmp_path, monkeypatch):
     monkeypatch.setenv("HOURNULL_PATH", str(tmp_path))
-    folder = tmp_path / "logs"
+    folder, packs = tmp_path / "logs", tmp_path / "packs"
     folder.mkdir()
+    packs.mkdir()
     expected = {}
     sizes = Counter()
     for name, (raw, answer) in examples():
@@ -37,8 +38,6 @@ def test_shipped_packs(tmp_path, monkeypatch):
     assert all(size >= 5 for size in sizes.values())
     if mutation("mapping"):
         source = Path(hournull.__file__).parent / "data" / "packs" / "suricata-eve.yaml"
-        packs = tmp_path / "packs"
-        packs.mkdir()
         (packs / source.name).write_text(
             source.read_text().replace("src_endpoint.ip: &src", "src_endpoint.name: &src", 1)
         )

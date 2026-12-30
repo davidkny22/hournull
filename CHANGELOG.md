@@ -33,6 +33,12 @@ starts with **Breaking:**.
   beginning.
 - If you aren't allowed to open a folder that a search, `datasets drop` or your own packs and dataset
   lists need, hournull shows an error. It used to leave out what that folder holds.
+- If a folder in `HOURNULL_PATH` isn't there or holds none of `packs`, `questions` and `datasets`,
+  the commands that need it stop with an error. They used to go on without it. Take folders that you
+  no longer use out of the setting.
+- When a folder in `HOURNULL_PATH` is missing or empty, for example because its share isn't
+  connected, an import no longer deletes the logs that its dataset lists protect from
+  `retention_days`.
 
 ## [0.1.0] - 2026-12-28
 

@@ -8,9 +8,11 @@ There are two ways to add a part:
 
 - **Files.** Mapping packs, public questions and dataset lists are YAML files. hournull searches
   `packs`, `questions/public` and `datasets` in each folder named in `HOURNULL_PATH` before it
-  searches its own files. List several folders as in `PATH`. The first file at each relative path
-  wins. A question in `questions/public` replaces a shipped question of the same name even
-  though the set is still called `public`.
+  searches its own files. List several folders as in `PATH`. Each of them has to hold `packs`,
+  `questions` or `datasets`. If one holds none of the three, the commands that read these folders
+  stop with an error, since a share that isn't connected looks the same. The first file at each relative path wins. A question
+  in `questions/public` replaces a shipped question of the same name even though the set is still
+  called `public`.
 - **Code.** Readers, storage backends, login verifiers, model connections and outside agents are
   Python classes in a package of your own. The package names them in its `pyproject.toml`, and
   hournull finds them once the package is installed beside it. The names of the built-in parts are
@@ -96,9 +98,8 @@ or array marks every string inside it, including addresses.
 Import a record whose right answer you know:
 
 ```sh
-export HOURNULL_PATH=.
 echo '{"vpn_event":"login","when":"2026-12-24T02:00:00Z","account":"KIM","client":"203.0.113.9","result":"denied","device":"phone"}' > vpn.jsonl
-hournull ingest --dataset vpn vpn.jsonl
+HOURNULL_PATH=. hournull ingest --dataset vpn vpn.jsonl
 ```
 
 **How hournull finds it.** It reads `packs/*.yaml` in each folder of `HOURNULL_PATH`, and tries
@@ -721,8 +722,7 @@ The two numbers come from the original file:
 echo '{"timestamp":"2026-12-24T02:00:00Z","event_type":"dns","src_ip":"10.0.0.7","dest_ip":"10.0.0.53","dns":{"type":"query","rrname":"example.net","rrtype":"A"}}' > 2026-12-24.jsonl
 sha256sum 2026-12-24.jsonl
 wc -c 2026-12-24.jsonl
-export HOURNULL_PATH=.
-hournull datasets list
+HOURNULL_PATH=. hournull datasets list
 ```
 
 Put the file at its address, and everybody who has the list can run `hournull datasets fetch`. It
@@ -735,6 +735,9 @@ least the datasets of `default`. `hournull datasets fetch --profile <name>` take
 a list names, and uses `default` for the lists that do not have it.
 
 **How hournull finds it.** It searches under `datasets` in each folder of `HOURNULL_PATH`.
+If your lists are on a share, connect the whole folder and not `datasets` alone. hournull can't tell
+an empty `datasets` from one whose share isn't connected, and `retention_days` would then apply to the
+datasets of those lists.
 The file name without `.yaml` or `.yml` names the list. The first file at each relative path
 wins. If two remaining files name the same list, hournull reports both paths and stops.
 

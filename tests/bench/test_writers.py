@@ -30,7 +30,7 @@ def test_competing_commands(bench, question, put, tmp_path):
     bench[-1] = str(out)
     other = tmp_path / "other"
     other.mkdir()
-    for name in ("team", "hournull-data"):
+    for name in ("team", "questions", "hournull-data"):
         shutil.copytree(name, other / name)
     command = [sys.executable, "-m", "hournull"]
     # Allow for server startup, but always stop the waiting benchmark.

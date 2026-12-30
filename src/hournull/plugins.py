@@ -13,12 +13,13 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal
 
-from hournull.shared_files import find, is_file
+from hournull.shared_files import find, is_dir, is_file
 
 if TYPE_CHECKING:
     from .config.schema import Components
 
 _PACKAGE = Path(__file__).parent
+_KINDS = ("packs", "questions", "datasets")
 with (_PACKAGE / "builtins.toml").open("rb") as stream:
     _reserved: dict[str, list[str]] = tomllib.load(stream)
 
@@ -95,21 +96,33 @@ class Registry:
 
 
 class UnreadableFolder(OSError):
-    """A folder in HOURNULL_PATH or a file in it cannot be read. The message is safe to show."""
+    """A folder in HOURNULL_PATH is missing or cannot be read. The message is safe to show."""
 
 
 def files(kind: Literal["packs", "questions", "datasets"]) -> tuple[Path, ...]:
     """Return the files of a kind from the folders in HOURNULL_PATH, then from hournull itself.
 
-    If two files have the same relative path, return only the first. Raise UnreadableFolder when the
-    system does not list a folder or gives no answer about a file.
+    If two files have the same relative path, return only the first. Raise UnreadableFolder when a
+    folder in HOURNULL_PATH holds none of the three kinds, when the system does not list a folder or
+    when it gives no answer about a file.
     """
     roots = [Path(path) for path in os.environ.get("HOURNULL_PATH", "").split(os.pathsep) if path]
     found: dict[Path, Path] = {}
     for root in [*roots, _PACKAGE / "data"]:
         folder = root / kind
         try:
+            # A share that is not connected is missing or, on Linux, often an empty folder.
+            if root in roots and not any(is_dir(root / name) for name in _KINDS):
+                raise UnreadableFolder(
+                    f"HOURNULL_PATH names {str(root)!a}, and hournull found no folder packs, "
+                    "questions or datasets there. Check that its drive or file server is "
+                    "connected. If you no longer need the folder, take it out of HOURNULL_PATH. "
+                    "An import then also deletes the old logs that only its dataset lists protect "
+                    "from retention_days."
+                )
             listed = [file for file in sorted(find(folder, "**/*")) if is_file(file)]
+        except UnreadableFolder:
+            raise
         except OSError as exc:
             advice = ", or take its folder out of HOURNULL_PATH" if root in roots else ""
             raise UnreadableFolder(
