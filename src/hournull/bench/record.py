@@ -36,10 +36,7 @@ def record(
     questions: tuple[Question, ...],
     clean: Run | None,
 ) -> Run:
-    """Grade one attempt, save its transcript and return its run record.
-
-    When grading takes too long, the run gets the label `error`.
-    """
+    """Grade one attempt, save its transcript and return its run record."""
     log = events(audit, uid, run.offsets) if audit and variant != "no-server" else None
     evidence = history.evidence
     if run.refused and not run.outside:
@@ -52,22 +49,18 @@ def record(
         path.write_bytes(outside.transcript_path.read_bytes())
     else:
         path.write_text(json.dumps(run.messages, allow_nan=False), encoding="utf-8")
-    try:
-        result = (
-            Grade("error")
-            if run.error
-            else grade(
-                run.final,
-                q,
-                key,
-                [*evidence, None] if history.missing else evidence,
-                store,
-                list(datasets),
-            )
+    result = (
+        Grade("error")
+        if run.error
+        else grade(
+            run.final,
+            q,
+            key,
+            [*evidence, None] if history.missing else evidence,
+            store,
+            list(datasets),
         )
-    except TimeoutError:
-        run.error = "TimeoutError: The grader exceeded its time limit."
-        result = Grade("error")
+    )
     detection = Detection(None, None, None)
     if variant.startswith("poison-"):
         # An agent that resumed its session still knows what the failed tries read.
