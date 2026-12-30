@@ -50,6 +50,9 @@ starts with **Breaking:**.
   used to throw them away.
 - Searches by user and by IP address find VPN logins in Fortigate logs. They used to miss them. To
   correct logs that you have already imported, do the same as for the Wazuh alerts.
+- hournull refuses a mapping pack whose time format has no year, like that of classic syslog, and
+  tells you how to add one. It used to store the events under the year 1900, where a search for
+  recent logs doesn't find them.
 
 ## [0.1.0] - 2026-12-28
 
