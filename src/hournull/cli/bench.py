@@ -129,9 +129,10 @@ def configure(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--retries",
         type=int,
-        default=2,
-        help="Retry a question up to this many times after a rate limit or an outage. The default "
-        "is 2, and 0 never retries.",
+        default=15,
+        help="Ask a question again up to this many times after a rate limit or an outage. The "
+        "pauses grow from 5 seconds to 5 minutes. The default is 15, about 50 minutes of "
+        "waiting, and 0 never asks again. The first question is asked again 2 times at most.",
     )
     parser.add_argument(
         "--fail-under",

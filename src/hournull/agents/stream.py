@@ -142,7 +142,7 @@ class Stream:
         if status == 429 or (status and 500 <= status < 600) or OUTAGE.search(message):
             self.failure = RetryableError(
                 "The provider limited the request or is unavailable. "
-                "Try again later or raise --retries."
+                "If this goes on, look at the provider's status page."
             )
         elif re.search(r"\breason:\s*content_filter\b", message, re.I):
             self.failure = ProviderError("content_filter")

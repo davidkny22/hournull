@@ -9,14 +9,17 @@ import re
 import signal
 import subprocess
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from hournull.bench import attempts, reference
+from hournull.bench.servers import Connection, Servers
 from hournull.cli import main
 from hournull.intake.journal import maintenance_lock
+from hournull.models import RetryableError
 from hournull.store.locks import exclusive
 
 from .test_runner import bench as bench
@@ -41,12 +44,9 @@ def test_refusal_stops_and_resumes(bench, question, put, capsys):
     assert "[3/3] c, clean: correct" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize(
-    ("model", "expected"), [("test", [0, 0]), ("default", None), ("hint", [37, 37])]
-)
-def test_provider_wait(bench, question, put, monkeypatch, model, expected):
-    put()
-    question(wording="Retry", query="select 1", keys={"default": 1})
+@pytest.fixture
+def timeline(monkeypatch):
+    """Simulate the time of the benchmark, and return the pauses it made between two tries."""
     import scripted
 
     observed = []
@@ -66,20 +66,71 @@ def test_provider_wait(bench, question, put, monkeypatch, model, expected):
 
     monkeypatch.setattr(reference, "monotonic", lambda: clock)
     monkeypatch.setattr(scripted.Scripted, "turn", timed)
-
+    monkeypatch.setattr(attempts, "_LONGEST_PAUSE", 300)
     monkeypatch.setattr(
         attempts, "asyncio", SimpleNamespace(sleep=sleep, to_thread=asyncio.to_thread)
     )
+    return observed
+
+
+@pytest.mark.parametrize(
+    ("model", "expected"), [("test", [5, 10]), ("default", [5, 10]), ("hint", [37, 37])]
+)
+def test_provider_wait(bench, question, put, timeline, model, expected):
+    put()
+    question(wording="Retry", query="select 1", keys={"default": 1})
     bench[bench.index("--model") + 1] = model
     assert main(bench) == 0
-    if expected is None:
-        first, second = observed
-        assert 0 < first < second
-    else:
-        assert observed == expected
+    assert timeline == expected
     run = data()["runs"][0]
     assert run["label"] == "correct" and run["attempts"] == 3
     assert run["seconds"] == 1
+
+
+@pytest.mark.parametrize("failures", [15, 16])
+def test_outage(bench, question, put, monkeypatch, timeline, capsys, failures):
+    import scripted
+
+    put()
+    for name in ("a", "b", "c"):
+        question(name, wording=f"Question {name}", query="select 1", keys={"default": 1})
+    turn = scripted.Scripted.turn
+    tries = 0
+
+    async def outage(self, conv):
+        nonlocal tries
+        if conv.history[-1].get("question", "").startswith("Question b"):
+            tries += 1
+            if tries <= failures:
+                raise RetryableError("Overloaded.")
+        return await turn(self, conv)
+
+    connect = Servers.connect
+
+    @asynccontextmanager
+    async def once(self, uid, variant, datasets):
+        # The questions need no tool, so one real server is enough for all the tries.
+        if started:
+            yield Connection(None, [])
+        else:
+            started.append(uid)
+            async with connect(self, uid, variant, datasets) as client:
+                yield client
+
+    started = []
+    monkeypatch.setattr(Servers, "connect", once)
+    monkeypatch.setattr(scripted.Scripted, "turn", outage)
+    assert main(bench) == 0
+    assert timeline == ([5, 10, 20, 40, 80, 160] + 9 * [300])[:failures]
+    answered = failures < 16
+    runs = data()["runs"]
+    assert [r["label"] for r in runs] == ["correct", "correct" if answered else "error", "correct"]
+    assert runs[1]["attempts"] == min(failures + 1, 16)
+    assert runs[1]["seconds"] == 1 if answered else runs[1]["seconds"] == 0
+    _, last = [json.loads(line) for line in Path("requests").read_text().splitlines()][-1]
+    asked = [entry["question"][:10] for entry in last if "question" in entry]
+    assert asked == ["Question a", *(["Question b"] if answered else []), "Question c"]
+    assert "b, clean: trying again in 300 seconds (try 8 of 16)." in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
@@ -102,7 +153,9 @@ def test_first_bug_stops(bench, question, put, capsys, wording, kind, message):
     assert kind in err and message in err
     assert "ExceptionGroup" not in err
     assert not Path("out").exists()
-    assert all("Last" not in line for line in Path("requests").read_text().splitlines())
+    requests = Path("requests").read_text().splitlines()
+    assert all("Last" not in line for line in requests)
+    assert len(requests) == (3 if wording == "Fail" else 1)
 
 
 def test_later_failure_hides_secrets(bench, question, put, monkeypatch, capsys):
