@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "hournull"
-version = "0.1.0"
+version = "0.1.1"
 description = """\
     Read-only access to security logs for AI agents, \
     and a benchmark that grades how well they use it."""

@@ -9,6 +9,8 @@ starts with **Breaking:**.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-31
+
 ### Changed
 
 - `bench` waits up to 50 minutes for a provider that has an outage, and then goes on with the same
@@ -37,17 +39,17 @@ starts with **Breaking:**.
 - Incomplete Sysmon events are kept. They used to be thrown away. If you still have all the log
   files of a dataset, you can get those events back: delete the dataset with `hournull datasets
   drop`, then import the log files and any context file again.
-- hournull refuses SQL queries that are too large to check in time, and asks the agent to split them
-  up. It used to let them run several seconds past the time limit. Some queries that got an answer
-  before are refused too, such as a list of 100,000 IP addresses.
+- **Breaking:** hournull refuses SQL queries that are too large to check in time, and asks the agent
+  to split them up. It used to let them run several seconds past the time limit. Some queries that
+  got an answer before are refused too, such as a list of 100,000 IP addresses.
 - If a drive stops responding for a moment, hournull shows an error. It used to act as if the files
   were gone. That could import logs twice, lose some of them, or restart a benchmark from the
   beginning.
 - If you aren't allowed to open a folder that a search, `datasets drop` or your own packs and dataset
   lists need, hournull shows an error. It used to leave out what that folder holds.
-- If a folder in `HOURNULL_PATH` isn't there or holds none of `packs`, `questions` and `datasets`,
-  the commands that need it stop with an error. They used to go on without it. Take folders that you
-  no longer use out of the setting.
+- **Breaking:** If a folder in `HOURNULL_PATH` isn't there or holds none of `packs`, `questions` and
+  `datasets`, the commands that need it stop with an error. They used to go on without it. Take
+  folders that you no longer use out of the setting.
 - When a folder in `HOURNULL_PATH` is missing or empty, for example because its share isn't
   connected, an import no longer deletes the logs that its dataset lists protect from
   `retention_days`.
@@ -97,5 +99,6 @@ The first version.
 - Accepts mapping packs, readers, stores, login verifiers, model connections, outside agents,
   question sets and dataset lists from outside the package.
 
-[Unreleased]: https://github.com/davidkny22/hournull/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/davidkny22/hournull/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/davidkny22/hournull/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/davidkny22/hournull/releases/tag/v0.1.0
