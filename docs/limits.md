@@ -43,6 +43,5 @@
 ## Known issues
 
 - **Some incomplete Sysmon events are rejected.** This happens to an event without a computer name, a file name or any address if its kind of event needs one. The import report counts them and tells you why. Export these events whole.
-- **`bench` can stop before the first question.** This happens when an MCP server answers a notification with an HTTP 5xx error. Make the server answer notifications with 202.
 - **Broken characters can end a conversation with a Gemini or Bedrock model.** If a reply contains one, the provider may refuse to answer the later questions about that attack. `--conversation question` limits the damage to a single question.
 - **Very long SQL queries can run over the time limit.** A query of more than about a million characters can end one or two seconds too late. Split it up.

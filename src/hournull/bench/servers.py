@@ -31,8 +31,12 @@ _EMPTY_ERROR = "The call failed without a message."
 
 async def _check_response(response: httpx2.Response) -> None:
     # MCP turns a bare HTTP failure into the same error as a server reply.
-    """Raise RemoteProtocolError when a server error carries no JSON-RPC reply."""
+    """Raise RemoteProtocolError when a server error lacks a JSON-RPC reply that is due."""
     if response.request.method != "POST" or not response.is_server_error:
+        return
+    # A notification has no ID and never gets a reply, so none is missing here. After a redirect
+    # the content of the request is not loaded yet.
+    if "id" not in json.loads(await response.request.aread()):
         return
     body = await response.aread()
     try:
