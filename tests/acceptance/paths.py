@@ -36,7 +36,8 @@ def rows(root):
 
 def environment(root, hook):
     """Return the environment of a child command, with the fault that hook names."""
-    env = dict(os.environ, HOURNULL_PATH=str(root))
+    team = Path(root, "packs").is_dir()
+    env = dict(os.environ, HOURNULL_PATH=str(root) if team else "")
     if hook:
         env["TEST_TIMEOUT"] = str(TIMEOUT)
         env["PYTHONPATH"] = os.pathsep.join(

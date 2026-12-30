@@ -22,6 +22,7 @@ def folder(tmp_path, monkeypatch):
     """Return the empty question folder `team` and make its parent the working folder."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("HOURNULL_PATH", str(tmp_path))
+    (tmp_path / "questions").mkdir()
     path = tmp_path / "team"
     path.mkdir()
     return path

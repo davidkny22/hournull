@@ -15,7 +15,7 @@ from hournull.store import DuckDBBackend
 from hournull.store.contract import StoredEvent
 
 
-def test_team_profiles(tmp_path, monkeypatch):
+def test_team_profiles(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("HOURNULL_PATH", str(tmp_path))
     folder = tmp_path / "datasets"
@@ -48,6 +48,24 @@ def test_team_profiles(tmp_path, monkeypatch):
     (tmp_path / "hournull.toml").write_text("[store]\nretention_days=1")
     assert main(["ingest", "--dataset", "other"]) == 0
     assert set(reader.schema(scope).datasets) == {"archive", "detail"}
-    path.unlink()
+    # The share with the team's files is not connected: its folder is missing or empty.
+    share, away = tmp_path / "share", tmp_path / "away"
+    share.mkdir()
+    folder.rename(share / "datasets")
+    monkeypatch.setenv("HOURNULL_PATH", str(share))
+    share.rename(away)
+    log = tmp_path / "log.json"
+    log.write_text("{}")
+    for mounted in (False, True):
+        if mounted:
+            share.mkdir()
+        # Without a log, ingest only cleans up the store.
+        for paths, code in (([str(log)], 1), ([], 0)):
+            assert main(["ingest", "--dataset", "other", *paths]) == code
+            assert ascii(str(share)) in capsys.readouterr().err
+    assert set(reader.schema(scope).datasets) == {"archive", "detail"}
+    share.rmdir()
+    away.rename(share)
+    (share / "datasets" / path.name).unlink()
     assert main(["ingest", "--dataset", "other"]) == 0
     assert not reader.schema(scope).datasets
