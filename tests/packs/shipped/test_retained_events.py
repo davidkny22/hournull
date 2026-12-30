@@ -3,6 +3,8 @@
 
 """Check that unusual or incomplete records keep their values in a valid event."""
 
+import json
+
 import pytest
 
 from hournull.packs import load_packs
@@ -246,6 +248,129 @@ def test_incomplete_xml(packs, code, fields):
     for key, value in fields.items():
         if key != "SubjectUserName":
             assert rest["EventData." + key] == str(value)
+
+
+@pytest.mark.parametrize(
+    "code,fields",
+    [
+        (1, dict(ProcessId="bad", Image="new.exe", User="bob", ParentProcessId=6, ParentImage="a")),
+        (1, dict(ProcessId=4, Image="new.exe", ParentImage="shell.exe")),
+        (3, dict(ProcessId=4, Image="a.exe", SourcePort=40, DestinationIp="x" * 52)),
+        (8, dict(SourceProcessId=4, SourceImage="a.exe", TargetImage="b.exe")),
+        (11, dict(ProcessId=4, Image="a.exe", TargetFilename="")),
+        (13, dict(ProcessId=4, EventType="SetValue", Details="x")),
+        (22, dict(QueryName="evil.example")),
+        (23, dict(ProcessId=4, TargetFilename="a.txt")),
+        (23, {}),
+    ],
+)
+def test_incomplete_sysmon(packs, code, fields):
+    raw = xml(code, fields, "Microsoft-Windows-Sysmon")
+    if code in (22, 23):
+        raw = raw.replace("<Computer>pc1</Computer>", "")
+    ev = checked(packs, raw)
+    assert ev.class_name == "base_event" and ev.activity is None
+    kept = {str(v["value"]) for v in ev.event.get("unmapped", {}).values()}
+    actor = ev.event.get("actor", {})
+    kept |= {str(actor.get("process", {}).get(key)) for key in ("pid", "path")}
+    kept.add(str(actor.get("user", {}).get("name")))
+    assert {str(value) for value in fields.values() if value} <= kept
+    assert ev.observables["domain"] is None
+    # A start names the process that it starts and the parent, and is found by neither.
+    assert code != 1 or ev.observables["process"] is None
+
+
+@pytest.mark.parametrize(
+    "code,fields",
+    [
+        (7, dict(ImageLoaded="l.dll", Image="a.exe", User="LAB\\")),
+        (7, dict(ImageLoaded="l.dll", Image="a.exe", User="LAB\\-")),
+        (10, dict(SourceImage="a.exe", TargetProcessId=8, SourceUser="LAB\\")),
+        (1, dict(ProcessID="bad", ProcessId=45, Image="a.exe", User="bob")),
+        (5, dict(ProcessId="bad", Image="a.exe", User="bob")),
+        (12, dict(ProcessId=4, EventType="CreateKey", TargetObject="-")),
+    ],
+)
+def test_unusable_sysmon_value(packs, code, fields):
+    ev = checked(packs, xml(code, fields, "Microsoft-Windows-Sysmon"))
+    assert ev.class_name == "base_event"
+    kept = json.dumps(ev.event)
+    assert all(json.dumps(str(value))[1:-1] in kept for value in fields.values())
+
+
+@pytest.mark.parametrize("code", [8, 10])
+@pytest.mark.parametrize("host", [True, False])
+def test_incomplete_access(packs, code, host):
+    fields = dict(SourceProcessId=42, SourceImage="a.exe", SourceUser="LAB\\bob", TargetImage="b")
+    if not host:
+        fields["TargetProcessId"] = 43
+    raw = xml(code, fields, "Microsoft-Windows-Sysmon")
+    ev = checked(packs, raw if host else raw.replace("<Computer>pc1</Computer>", ""))
+    assert ev.class_name == "base_event"
+    assert ev.observables["process"] == "a.exe" and ev.observables["user"] == "bob"
+    assert ev.event["actor"]["process"] == dict(pid=42, path="a.exe")
+
+
+@pytest.mark.parametrize(
+    "code,fields",
+    [
+        (10, dict(SourceUser="bob", TargetProcessId=8)),
+        (1, dict(ProcessId=4, Image="a.exe", LogonId="0x3e7")),
+    ],
+)
+def test_barely_complete_sysmon(packs, code, fields):
+    ev = checked(packs, xml(code, fields, "Microsoft-Windows-Sysmon"))
+    assert ev.class_name == "process_activity"
+
+
+def test_sysmon_host_without_address(packs):
+    raw = xml(3, dict(DestinationHostname="b", DestinationPort=443), "Microsoft-Windows-Sysmon")
+    ev = checked(packs, raw)
+    assert ev.class_name == "network_activity"
+    assert ev.event["dst_endpoint"] == dict(hostname="b", port=443)
+
+
+def test_sysmon_process_of_base_event(packs):
+    raw = xml(11, dict(ProcessId=4, Image="a.exe"), "Microsoft-Windows-Sysmon")
+    ev = checked(packs, raw)
+    assert ev.class_name == "base_event" and ev.observables["process"] == "a.exe"
+
+
+def test_sysmon_process_without_id(packs):
+    fields = dict(ProcessId=4, Image="new.exe", User="bob", ParentImage="shell.exe")
+    ev = checked(packs, xml(1, fields, "Microsoft-Windows-Sysmon"))
+    assert ev.class_name == "process_activity"
+    assert ev.event["process"]["pid"] == 4 and ev.observables["process"] == "new.exe"
+    assert ev.event["actor"] == {"user": {"name": "bob"}}
+    assert "shell.exe" in {v["value"] for v in ev.event["unmapped"].values()}
+    fields = dict(Image="a.exe", User="bob", TargetFilename="a.txt")
+    ev = checked(packs, xml(11, fields, "Microsoft-Windows-Sysmon"))
+    assert ev.class_name == "file_activity" and ev.observables["process"] is None
+
+
+def test_search_for_incomplete_sysmon(packs):
+    fields = dict(ProcessId=4, Image="a.exe", User="LAB\\bob", TargetFilename="", Hashes="MD5=ab")
+    ev = checked(packs, xml(11, fields, "Microsoft-Windows-Sysmon"))
+    assert ev.class_name == "base_event"
+    assert ev.observables["user"] == "bob" and ev.observables["process"] == "a.exe"
+    assert ev.observables["file_hash"] is None
+
+
+def test_sysmon_process_with_guid(packs):
+    guid = "{11111111-2222-3333-4444-555555555555}"
+    ev = checked(
+        packs, xml(11, dict(ProcessGuid=guid, TargetFilename="a.txt"), "Microsoft-Windows-Sysmon")
+    )
+    assert ev.class_name == "file_activity" and ev.event["actor"]["process"]["uid"] == guid
+
+
+@pytest.mark.parametrize("address", [{}, {"SourceIp": "x" * 52}])
+def test_sysmon_port_without_address(packs, address):
+    fields = dict(**address, SourcePort=40, DestinationIp="192.0.2.1", DestinationPort=443)
+    ev = checked(packs, xml(3, fields, "Microsoft-Windows-Sysmon"))
+    assert ev.class_name == "network_activity" and "src_endpoint" not in ev.event
+    assert ev.event["dst_endpoint"] == dict(ip="192.0.2.1", port=443)
+    assert "40" in {v["value"] for v in ev.event["unmapped"].values()}
 
 
 def test_remaining_endpoint(packs):
