@@ -34,10 +34,11 @@ def test_audit_save(tmp_path, monkeypatch, unsupported):
     assert saves.mock_calls == expected
 
 
-def test_audit_save_error(tmp_path, monkeypatch):
+@pytest.mark.parametrize("code", [errno.EIO, errno.ENOTTY])
+def test_audit_save_error(tmp_path, monkeypatch, code):
     write(tmp_path, 1)
     before = records(tmp_path)
-    full = Mock(side_effect=[OSError(errno.EIO, "Disk error."), 0])
+    full = Mock(side_effect=[OSError(code, "Disk error."), 0])
     monkeypatch.setattr(durability, "fcntl", SimpleNamespace(F_FULLFSYNC=object(), fcntl=full))
 
     body = json.loads(send(tmp_path)["text"])
