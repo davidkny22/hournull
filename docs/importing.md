@@ -104,7 +104,7 @@ hournull ingest --source siem --since 2026-12-01T00:00:00Z
 hournull ingest --source siem --follow
 ```
 
-The first import reads everything from the time you give in `--since`. The second one picks up where the last import stopped, even if the last import was cut off. It then looks for new records every 10 seconds until you stop it.
+The first import reads everything from the time you give in `--since`. The second one picks up where the last import stopped, even if the last import was cut off. If earlier imports left a gap, it fills that too. It then looks for new records every 10 seconds until you stop it.
 
 A record that arrives in OpenSearch up to 24 hours late still gets imported. You can change this limit with `catch_up_hours`. A record that arrives later than that isn't imported, and hournull doesn't tell you.
 

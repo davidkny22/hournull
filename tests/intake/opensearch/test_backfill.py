@@ -128,3 +128,39 @@ def test_resume_without_since(cluster, monkeypatch):
     assert messages() == ["first"]
     assert main(CMD) == 0
     assert messages() == ["first", "gap", "recent"]
+
+
+def test_gap_before_an_earlier_import(cluster, monkeypatch):
+    from hournull.cli import main
+    from hournull.intake.opensearch import poll
+
+    from .test_import import CMD
+
+    c = cluster
+    c.now += timedelta(days=4)
+    day = 24 * 60 * 60 * 1000
+    c.docs = [doc(c, "first"), doc(c, "gap", day), doc(c, "recent", 4 * day - 60000)]
+    assert main(CMD) == 0
+    assert messages() == ["recent"]
+    c.now += timedelta(days=1)
+    assert main(CMD) == 0  # The day of the first import is finished now.
+    answer = c.answer
+
+    def interrupt(method, path, body):
+        if len(c.batches) > before and "aggs" in body:
+            return {"status": 503}
+        return answer(method, path, body)
+
+    before = len(c.batches)
+    with monkeypatch.context() as patch:
+        patch.setattr(poll, "COUNT_MINUTES", 1)
+        patch.setattr(c, "answer", interrupt)
+        assert run(c) == 1
+    assert messages() == ["first", "recent"]
+    assert main(CMD) == 0
+    assert messages() == ["first", "gap", "recent"]
+    before = len(c.batches)
+    assert main(CMD) == 0
+    assert messages() == ["first", "gap", "recent"]
+    # Only the open minutes of the last day are asked for again.
+    assert sum(size for _, size in c.batches[before:]) <= 24 * 60 + 1
