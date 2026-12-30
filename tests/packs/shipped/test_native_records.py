@@ -222,7 +222,7 @@ SUBJECT = {"subjectUserName": "kim", "subjectDomainName": "LAB"}
                 }
             },
             "u",
-            None,
+            "LAB",
         ),
         (
             {
@@ -281,35 +281,81 @@ def test_wazuh_columns(packs, data, columns, domain):
 
 
 @pytest.mark.parametrize(
-    ("eventdata", "user"),
+    ("data", "user", "kept"),
     [
-        ({"targetUserName": "LAB\\kim"}, {"name": "kim", "domain": "LAB"}),
-        ({"targetUserName": "LAB\\kim", "targetDomainName": "-"}, {"name": "kim", "domain": "LAB"}),
-        ({"targetUserName": "kim", "subjectUserName": "OTHER\\lee"}, {"name": "kim"}),
-        ({"targetUserName": "-", "subjectUserName": "LAB\\kim"}, {"name": "LAB\\kim"}),
-        ({"ipAddress": "203.0.113.9", "subjectUserName": ""}, None),
-        ({"ipAddress": "203.0.113.9", "subjectUserName": "N/A"}, None),
+        ({"targetUserName": "LAB\\kim"}, {"name": "kim", "domain": "LAB"}, {}),
+        (
+            {"targetUserName": "LAB\\kim", "targetDomainName": "-"},
+            {"name": "kim", "domain": "LAB"},
+            {"targetDomainName": "-"},
+        ),
+        (
+            {"targetUserName": "kim", "subjectUserName": "OTHER\\lee"},
+            {"name": "kim"},
+            {"subjectUserName": "OTHER\\lee"},
+        ),
+        (
+            {"targetUserName": "kim", "user": "OTHER\\lee"},
+            {"name": "kim"},
+            {"user": "OTHER\\lee"},
+        ),
+        ({"subjectUserName": "LAB\\kim"}, {"name": "kim", "domain": "LAB"}, {}),
+        (
+            {"targetUserName": "N/A", "subjectUserName": "kim", "subjectDomainName": "LAB"},
+            {"name": "kim", "domain": "LAB"},
+            {"targetUserName": "N/A"},
+        ),
+        ({"subjectUserName": "N/A"}, None, {"subjectUserName": "N/A"}),
+        ({"subjectUserName": ""}, None, {}),
+        (
+            {"targetUserName": "-", "targetDomainName": "LAB"},
+            None,
+            {"targetUserName": "-", "targetDomainName": "LAB"},
+        ),
+        (
+            {"subjectUserName": "-", "subjectDomainName": "LAB"},
+            None,
+            {"subjectUserName": "-", "subjectDomainName": "LAB"},
+        ),
     ],
-    ids=["target", "no target domain", "two accounts", "subject", "empty name", "no name"],
+    ids=[
+        "domain in the name",
+        "no domain field",
+        "target and subject",
+        "target and user",
+        "subject alone",
+        "subject and no target",
+        "no name",
+        "empty name",
+        "target with a domain alone",
+        "subject with a domain alone",
+    ],
 )
-def test_wazuh_domain_inside_a_name(packs, eventdata, user):
-    data = {"win": {"eventdata": eventdata}}
+def test_wazuh_accounts(packs, data, user, kept):
+    data = {"win": {"eventdata": data | {"ipAddress": "203.0.113.9"}}}
     ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
+    left = {f["name"].rpartition(".")[2]: f["value"] for f in ev.event.get("unmapped", {}).values()}
     assert ev.event["evidences"][0].get("user") == user
+    assert left == kept
+
+
+def test_wazuh_target_of_a_login(packs):
+    data = {"dstuser": "kim", "win": {"eventdata": {"targetUserName": "OTHER\\lee"}}}
+    ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
+    assert ev.event["evidences"][0]["user"] == {"name": "kim"}
+    assert "OTHER\\\\lee" in ev.event["unmapped"]["f1"]["value"]
 
 
 def test_wazuh_keeps_what_it_does_not_use(packs):
     data = {
         "srcip": "192.0.2.1",
         "src_ip": "203.0.113.9",
-        "dstuser": "kim",
         "win": {"eventdata": WINDOWS | SUBJECT | {"subjectDomainName": "OTHER"}},
     }
     ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
     assert ev.observables["src_ip"] == "192.0.2.1"
     assert {field["name"]: field["value"] for field in ev.event["unmapped"].values()} == {
         "data.src_ip": "203.0.113.9",
-        "data.win.eventdata.targetUserName": "kim",
         "data.win.eventdata.ipAddress": "203.0.113.9",
         "data.win.eventdata.subjectUserName": "kim",
         "data.win.eventdata.subjectDomainName": "OTHER",
