@@ -23,6 +23,7 @@
 
 - **hournull reads a file once.** If you add more logs to the file after importing it, they won't be imported. The report names the file.
 - **Some records can end up in hournull twice.** This can happen if you import an older and shorter copy of a file after the file itself. It can also happen if the source gives you one record in two different files.
+- **Some searches miss an incomplete Sysmon event.** If an event lacks something that its kind needs, such as the computer name, hournull keeps it as a base event. You can find it by time, by user and by the process that acted, but not by class, domain or file hash. No search by process finds an incomplete event about the start of a process. A search by process also misses every event that doesn't give the ID of the process. An agent whose scope lists `classes` needs `base_event` in that list. Export these events whole.
 - **Windows can't open very long paths by default.** `ingest` names the files and folders whose paths have about 260 characters or more, and it imports the rest. To import them too, move the logs to a shorter path or turn on [long paths](https://learn.microsoft.com/windows/win32/fileio/maximum-file-path-limitation) in Windows.
 - **Very late records from OpenSearch are left out.** If a record arrives in OpenSearch later than `catch_up_hours`, it is not imported and hournull does not tell you.
 
@@ -42,6 +43,5 @@
 
 ## Known issues
 
-- **Some incomplete Sysmon events are rejected.** This happens to an event without a computer name, a file name or any address if its kind of event needs one. The import report counts them and tells you why. Export these events whole.
 - **Broken characters can end a conversation with a Gemini or Bedrock model.** If a reply contains one, the provider may refuse to answer the later questions about that attack. `--conversation question` limits the damage to a single question.
 - **Very long SQL queries can run over the time limit.** A query of more than about a million characters can end one or two seconds too late. Split it up.

@@ -22,6 +22,9 @@ starts with **Breaking:**.
 - `ingest --watch` no longer slows down when hournull can't open a folder that holds many files.
 - `bench` no longer stops before the first question when the server it's testing answers a
   notification with an error. A notification is a message that doesn't need an answer.
+- Incomplete Sysmon events are kept. They used to be thrown away. If you still have all the log
+  files of a dataset, you can get those events back: delete the dataset with `hournull datasets
+  drop`, then import the log files and any context file again.
 
 ## [0.1.0] - 2026-12-28
 

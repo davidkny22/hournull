@@ -7,9 +7,12 @@ from collections.abc import Iterable
 from pathlib import PureWindowsPath
 
 from hournull.intake import ExportInfo
+from hournull.ocsf.schema import objects
+from hournull.ocsf.validation import scalar_error
 
 from .model import ConvertedEvent, Data
 from .payload import xml_event
+from .required import complete
 from .win_fields import WINDOWS, Windows
 
 
@@ -36,15 +39,30 @@ def _file(m: Windows, path: str, key: str) -> None:
             break
 
 
+def _fits(kind: str, name: str, value: object) -> bool:
+    """Return whether a value can be stored in an attribute of an OCSF object."""
+    return value is not None and not scalar_error(objects[kind].attributes[name], value)
+
+
 def _process(m: Windows, target: str, prefix: str, index: bool) -> None:
+    """Set a process, unless the record has no ID for it, which OCSF requires."""
     source = "EventData." + prefix
-    m.number(
-        target + ".pid", source + ("ProcessID" if m.get(source + "ProcessID") else "ProcessId")
-    )
-    guid = "ProcessGUID" if m.get(source + "ProcessGUID") else "ProcessGuid"
-    m.copy(target + ".uid", source + guid)
+    pid = source + ("ProcessID" if m.get(source + "ProcessID") else "ProcessId")
+    guid = source + ("ProcessGUID" if m.get(source + "ProcessGUID") else "ProcessGuid")
+    if not (_fits("process", "pid", m.integer(pid)) or _fits("process", "uid", m.get(guid))):
+        return
+    m.number(target + ".pid", pid)
+    m.copy(target + ".uid", guid)
     m.copy(target + ".cmd_line", source + "CommandLine", flag=True)
     m.copy(target + ".path", source + "Image", column="process" if index else "", flag=True)
+
+
+def _located(m: Windows, side: str) -> bool:
+    """Return whether the record holds an address or a host name for this side."""
+    return any(
+        _fits("network_endpoint", name, m.get(f"EventData.{side}{field}"))
+        for name, field in (("ip", "Ip"), ("hostname", "Hostname"))
+    )
 
 
 def _network(m: Windows) -> None:
@@ -53,7 +71,8 @@ def _network(m: Windows) -> None:
         source = "EventData." + key
         m.copy(path + "ip", source + "Ip", column=side + "_ip")
         m.copy(path + "hostname", source + "Hostname", flag=True)
-        m.number(path + "port", source + "Port")
+        if _located(m, key):
+            m.number(path + "port", source + "Port")
     m.set("connection_info.direction_id", 0)
     m.copy("connection_info.protocol_name", "EventData.Protocol")
     m.copy("connection_info.direction", "EventData.Direction")
@@ -74,25 +93,8 @@ def _driver_message(m: Windows) -> None:
         m.copy("message", "RenderingInfo.Message", flag=True)
 
 
-def convert(raw: Data | str, export: ExportInfo | None) -> Iterable[ConvertedEvent]:
-    """Yield the event of one Sysmon record, or a rejected one when its XML is invalid."""
-    data = xml_event(raw) if isinstance(raw, str) else None
-    m = Windows(data or {}, export, flat=True)
-    if data is None:
-        m.result.rejection = "The event XML is invalid."
-        yield m.result
-        return
-    m.header(True)
-    code = m.get("System.EventID")
-    if code == "6":
-        _driver_message(m)
-        m.flags.sort(key=lambda path: path != "message")
-        yield m.finish()
-        return
-    kind = m.get("EventData.EventType")
-    table = WINDOWS["registry"] if code in ("12", "13", "14") else WINDOWS["sysmon"]
-    cls, activity = table.get(kind if code in ("12", "13", "14") else code, ("base_event", None))
-    m.result.class_name, m.result.activity = cls, activity
+def _details(m: Windows, code: str | None, cls: str) -> None:
+    """Set the processes and what the class of the event describes."""
     if code in ("8", "10"):
         _process(m, "actor.process", "Source", True)
         _process(m, "process", "Target", False)
@@ -127,7 +129,26 @@ def convert(raw: Data | str, export: ExportInfo | None) -> Iterable[ConvertedEve
         m.copy("query.hostname", "EventData.QueryName", column="domain", flag=True)
         m.copy("src_endpoint.hostname", "System.Computer")
         m.copy("status_code", "EventData.QueryStatus")
-    if code not in ("8", "10") or not m.get("EventData.SourceUser"):
+
+
+def _mapped(data: Data, export: ExportInfo | None, base: bool) -> Windows:
+    """Return the event of a record, in the class of its event number or as a base event."""
+    m = Windows(data, export, flat=True)
+    m.header(True)
+    code = m.get("System.EventID")
+    kind = m.get("EventData.EventType") if code in ("12", "13", "14") else code
+    table = WINDOWS["registry"] if code in ("12", "13", "14") else WINDOWS["sysmon"]
+    cls, activity = ("base_event", None) if base else table.get(kind, ("base_event", None))
+    m.result.class_name, m.result.activity = cls, activity
+    pair = code in ("8", "10")
+    if not base:
+        _details(m, code, cls)
+    elif code != "1":
+        # The process that acts. A start names only the one that it starts and its parent.
+        _process(m, "actor.process", "Source" if pair else "", True)
+        if pair:
+            m.account("actor.user", "EventData.SourceUser")
+    if not pair or not m.get("EventData.SourceUser"):
         m.account("actor.user", "EventData.User")
     if code == "22":
         m.flags.sort(key=lambda path: path != "query.hostname")
@@ -136,4 +157,24 @@ def convert(raw: Data | str, export: ExportInfo | None) -> Iterable[ConvertedEve
     elif cls == "registry_value_activity":
         m.flags.sort(key=lambda path: path != "reg_value.data")
     m.copy("message", "RenderingInfo.Message", flag=True)
+    return m
+
+
+def convert(raw: Data | str, export: ExportInfo | None) -> Iterable[ConvertedEvent]:
+    """Yield the event of one Sysmon record, or a rejected one when its XML is invalid."""
+    data = xml_event(raw) if isinstance(raw, str) else None
+    m = Windows(data or {}, export, flat=True)
+    if data is None:
+        m.result.rejection = "The event XML is invalid."
+        yield m.result
+        return
+    if m.get("System.EventID") == "6":
+        m.header(True)
+        _driver_message(m)
+        m.flags.sort(key=lambda path: path != "message")
+        yield m.finish()
+        return
+    m = _mapped(data, export, base=False)
+    if not complete(m.result.event, m.result.class_name):
+        m = _mapped(data, export, base=True)
     yield m.finish()
