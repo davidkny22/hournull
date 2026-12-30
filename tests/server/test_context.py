@@ -51,6 +51,32 @@ def test_context_names_ignore_case(tmp_path):
     run(exercise())
 
 
+def test_asset_by_part_of_its_name(tmp_path):
+    path = config(tmp_path)
+    hosts = ["FIN-07.corp.example", "web-1.a.example", "web-1.b.example", "db-1", "10.0.0.7"]
+    DuckDBBackend(tmp_path / "hournull-data").replace_context(
+        "logs", [ContextRecord("asset", host=host, owner="Owner") for host in hosts]
+    )
+
+    async def exercise():
+        async with agent(path, "scope") as client:
+            for key, found in {
+                "fin-07": hosts[:1],
+                "Fin-07.Corp.Example": hosts[:1],
+                "web-1": hosts[1:3],
+                "web-1.b.example": hosts[2:3],
+                "web-1.c.example": [],
+                "db-1.corp.example": hosts[3:4],
+                "10.0.0.7": hosts[4:],
+                "10": [],
+                "fin": [],
+            }.items():
+                asset = await call(client, "lookup_context", kind="asset", key=key)
+                assert [r["host"]["$untrusted"]["value"] for r in asset["rows"]] == found, key
+
+    run(exercise())
+
+
 def test_context_pages(tmp_path):
     cap = 1024
     path = config(tmp_path, f"max_bytes={cap}\nmax_rows=2")

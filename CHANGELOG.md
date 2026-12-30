@@ -53,6 +53,8 @@ starts with **Breaking:**.
 - **Breaking:** hournull refuses a mapping pack whose time format has no year, like that of classic
   syslog, and tells you how to add one. Until you do, `ingest` imports nothing. It used to store the
   events under the year 1900, where a search for recent logs doesn't find them.
+- If your list of assets has a computer under its full name, such as `web-1.example.com`, an agent
+  also finds its owner under the short name `web-1`, which searches show. It used to find nothing.
 
 ## [0.1.0] - 2026-12-28
 

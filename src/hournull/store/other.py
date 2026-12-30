@@ -5,6 +5,8 @@
 
 import duckdb
 
+from hournull.packs.transforms import short_host
+
 from .contract import QueryResult, Row, StoreSchema, TypedQuery
 from .forms import iso
 
@@ -41,7 +43,11 @@ def lookup(db: duckdb.DuckDBPyConnection, q: TypedQuery, cap: int) -> QueryResul
                        list_transform(depends_on, lambda name: lower(name)), lower($1)))
             END AS depended_on_by
         FROM context WHERE CASE $3
-            WHEN 'asset' THEN kind='asset' AND (lower(host)=lower($1) OR lower(ip)=lower($1))
+            WHEN 'asset' THEN kind='asset' AND (lower(host)=lower($1) OR lower(ip)=lower($1)
+                -- The search tools give the first part of a name. Two full names have to agree.
+                OR (NOT (contains(host,'.') AND contains($1,'.'))
+                    AND NOT regexp_matches(host,'^[0-9.]+$')
+                    AND lower(split_part(host,'.',1))=lower($5)))
             WHEN 'owner' THEN kind IN ('service','asset')
                 AND (lower(owner)=lower($1) OR lower(team)=lower($1))
             WHEN 'service' THEN kind='service' AND lower(name)=lower($1)
@@ -52,7 +58,7 @@ def lookup(db: duckdb.DuckDBPyConnection, q: TypedQuery, cap: int) -> QueryResul
         QUALIFY position - $4 BETWEEN 1 AND $2 OR ($4 >= matches AND position = 1)
         ORDER BY position
         """,
-        [q.key, cap + 1, q.kind, offset],
+        [q.key, cap + 1, q.kind, offset, short_host(q.key)],
     )
     keys = [x[0] for x in result.description]
     data = result.fetchall()
