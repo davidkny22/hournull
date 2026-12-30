@@ -104,10 +104,10 @@ Test a feature the way a user would use it, through the real command or the real
 These rules are for all text but the README and the published results: comments, docstrings, error messages, help, printed output, config files, `docs/` and commit messages.
 
 - Write short, complete sentences in plain words. No em dashes, stock phrases, filler, emphasis words or stacked hedges.
-- Describe what is true now, without "new", "updated", "no longer" or how something was made.
+- Describe what is true now, without "new", "updated", "no longer" or how something was made. Only the changelog and commit messages say what something was like before.
 - Leave out task numbers, plans, review rounds, AI credits, co-author lines for agents and session links. Leave them out of the names of files, functions and fields too.
 - Use the plain name of a thing. A private name may stay inside the code, but not in text that a user reads.
-- Leave out dates, local paths, machine names, commit hashes and measured numbers.
+- Leave out dates, local paths, machine names, commit hashes and measured numbers. Two dates stay: the one of a version in the changelog, and the day on which someone read an outside source.
 - Make every "it", "this" and "both" point at one clear thing.
 - Claim nothing about where code came from, unless a license requires the notice.
 - Write `hournull` in lowercase. Use plain ASCII outside test data and the HTML report.
@@ -129,6 +129,10 @@ For each kind of text:
 - If you give a measurement, say what you measured and on which system. If two of them disagree, give the less flattering one.
 - Put one change into a pull request. If it adds a dependency, name it and say what needs it.
 - Change the README and `docs/` in the same pull request when they no longer match the code.
+- Add an entry under `[Unreleased]` in the [changelog](CHANGELOG.md) when a user can notice the change. Leave out tests, internal changes and corrections to the documentation. The file follows [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/):
+  - Use its six types: Added, Changed, Deprecated, Removed, Fixed and Security. A change that closes a way around one of hournull's [protections](SECURITY.md) is Security. When something works differently for another reason, it is Fixed if the old behavior was a bug, and Changed if it was intended.
+  - Write for a person who uses hournull. Say what is different, what it was like before, and what the person has to do. Give each entry one change, in everyday words.
+  - Start an entry with `**Breaking:**` when something stops working that people use, such as a command, a setting, a tool of the server, a stored file or a plug-in contract.
 - Fill in every field of the [pull request form](.github/PULL_REQUEST_TEMPLATE.md). For each claim, give a command that the reviewer can run again, with what it printed before and after. Where you didn't run something or don't know the answer, write that.
 - Leave the box on the [contributor agreement](CLA.md) to the person you work for. An agent can't agree for them.
 
