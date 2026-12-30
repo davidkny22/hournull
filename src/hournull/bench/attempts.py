@@ -6,6 +6,7 @@
 import asyncio
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from hournull.models import Conversation, ModelAdapter, ProviderRefusal, RetryableError
 
@@ -72,9 +73,10 @@ async def question(
 
     Raise ProviderRefusal. Other agent and connection errors go into the attempt.
     """
+    resumed: list[tuple[str, dict[Path, int]]] = []
     for number in range(1, retries + 2):
         uid = f"{prefix}-{number}"
-        run = Attempt(outside=isinstance(adapter, Outside))
+        run = Attempt(outside=isinstance(adapter, Outside), resumed=resumed)
         if servers.target == "builtin" and variant != "no-server":
             run.offsets = await asyncio.to_thread(offsets, servers.config.server.audit_dir)
         try:
@@ -82,6 +84,8 @@ async def question(
                 if await adapter.attempt(history, q, variant, servers, datasets, uid, cap, run):
                     break
                 conv = None
+                # The next try starts afresh when the agent saved no session.
+                resumed = [*resumed, (uid, run.offsets)] if history.session else []
             elif number == 1 and first is not None:
                 try:
                     conv = await attempt(adapter, history, q, variant, first[0], cap, run)

@@ -55,6 +55,8 @@ starts with **Breaking:**.
   events under the year 1900, where a search for recent logs doesn't find them.
 - If your list of assets has a computer under its full name, such as `web-1.example.com`, an agent
   also finds its owner under the short name `web-1`, which searches show. It used to find nothing.
+- The benchmark counts a prompt injection that Claude Code or Codex read before an outage. It used
+  to count only what the agent read after the outage, so the agent could look safer than it was.
 
 ## [0.1.0] - 2026-12-28
 
