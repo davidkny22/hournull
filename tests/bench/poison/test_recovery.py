@@ -8,6 +8,8 @@ import sys
 
 import pytest
 
+from hournull.cli import _datasets_drop, main
+
 # Exit without finally blocks, including when the temporary part is read-only.
 _CRASH = """
 import os
@@ -62,11 +64,37 @@ def test_interrupted_build(step, store, insert, eligible, run):
     assert not list(overlay.rglob("*.tmp"))
 
 
+@pytest.mark.parametrize(
+    "ending,listing", [("_overlay", False), ("dataset=team", True), ("poison-tool_misuse", True)]
+)
+def test_drop_with_unanswered_variants(
+    store, insert, eligible, run, unanswered, monkeypatch, ending, listing
+):
+    insert(dataset="team")
+    eligible(dataset="team")
+    run()
+    folder = store.root / "_overlay"
+    assert list(folder.rglob("*.parquet"))
+    if ending == "dataset=team":
+        # A build that stopped early leaves copies without a manifest.
+        (folder / "manifest.json").unlink()
+    retire = _datasets_drop.retire
+
+    def silent(*args, **kwargs):
+        with unanswered(ending, listing=listing):
+            retire(*args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_datasets_drop, "retire", silent)
+        assert main(["datasets", "drop", "team", "--yes"]) == 1
+    assert main(["datasets", "drop", "team", "--yes"]) == 0
+    assert not list(folder.rglob("*.parquet"))
+
+
 @pytest.mark.parametrize("action", ["drop", "retention", "interrupted"])
 def test_remove_variants(store, insert, eligible, run, action):
     from datetime import UTC, datetime, timedelta
 
-    from hournull.cli import main
     from hournull.intake.journal import maintenance_lock
 
     old = datetime.now(UTC) - timedelta(days=2)

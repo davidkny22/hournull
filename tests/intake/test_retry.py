@@ -3,6 +3,7 @@
 
 """Exercise disappearing parts, input changes and retry decisions."""
 
+import errno
 import os
 import stat
 from datetime import UTC, datetime, timedelta
@@ -11,12 +12,52 @@ from types import SimpleNamespace
 
 import pytest
 
+from hournull import shared_files
 from hournull.cli import main
 from hournull.intake import batch, watch
 from hournull.intake.journal import maintenance_lock
+from hournull.store import writer
 
 from .test_commits import FIRST, SECOND, messages
 from .test_durability import CMD, LOG, ROOT
+
+
+def test_long_path_is_not_missing(tmp_path, monkeypatch):
+    stat, scandir = Path.stat, os.scandir
+
+    def refuse(original, path, **kwargs):
+        if len(os.path.abspath(path)) < 256:
+            return original(path, **kwargs)
+        # Windows answers this way for a missing folder, and for a path that is too long.
+        error = FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), str(path))
+        error.winerror = 3
+        raise error
+
+    monkeypatch.setattr(Path, "stat", lambda path, **kwargs: refuse(stat, path, **kwargs))
+    monkeypatch.setattr(os, "scandir", lambda path: refuse(scandir, path))
+    path = tmp_path / ("a" * 256) / "b"
+    with pytest.raises(FileNotFoundError):
+        shared_files.exists(path)
+    with pytest.raises(FileNotFoundError):
+        list(shared_files.find(path, "*"))
+    path = tmp_path / "a"
+    assert not shared_files.exists(path) and not list(shared_files.find(path, "*"))
+
+
+def test_missing_folder_with_long_path(tmp_path):
+    folder = tmp_path.joinpath(*["a" * 60] * 5)
+    try:
+        folder.mkdir(parents=True)
+    except OSError:
+        pytest.skip("Windows has no support for long paths here.")
+    for path in (folder / "b", folder / "b" / "c"):
+        assert not shared_files.exists(path) and not list(shared_files.find(path, "*"))
+
+
+def test_file_in_place_of_a_folder(tmp_path):
+    (tmp_path / "file").touch()
+    assert not shared_files.exists(tmp_path / "file" / "name")
+    assert not list(shared_files.find(tmp_path / "file", "*"))
 
 
 @pytest.mark.parametrize("cleanup", [False, True])
@@ -64,7 +105,7 @@ def test_missing_merge(logs, monkeypatch, capsys):
         for name in ("one", "two"):
             (logs / name).write_bytes(FIRST.replace(b"first", name.encode()))
             assert main(CMD) == 0
-    original = Path.exists
+    original = writer.exists
 
     def move(path):
         if path.name.startswith("merged-") and path.suffix == ".tmp" and original(path):
@@ -72,7 +113,7 @@ def test_missing_merge(logs, monkeypatch, capsys):
         return original(path)
 
     with monkeypatch.context() as patch:
-        patch.setattr(Path, "exists", move)
+        patch.setattr(writer, "exists", move)
         assert main(CMD) == 0
     assert "compaction" in capsys.readouterr().err
     assert messages() == [("one",), ("two",)]

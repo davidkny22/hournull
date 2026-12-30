@@ -6,6 +6,7 @@
 import sys
 from datetime import datetime
 
+from hournull.plugins import UnreadableFolder
 from hournull.store import DuckDBBackend
 from hournull.store.compaction import maintain_partitions, warn
 from hournull.store.contract import Backend
@@ -44,5 +45,7 @@ def maintain(backend: Backend, retention_days: int, now: datetime) -> None:
             "Run ingest again after the lock is released.",
             file=sys.stderr,
         )
+    except UnreadableFolder as error:
+        print(f"hournull skipped maintenance and will try again later. {error}", file=sys.stderr)
     except Exception as error:
         warn(now.date(), "maintenance", error)

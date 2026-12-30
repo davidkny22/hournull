@@ -110,6 +110,16 @@ def test_private_server(command, program, transport, monkeypatch):
                 assert text.encode() not in file.read_bytes()
 
 
+@pytest.mark.parametrize("program", ["codex"], indirect=True)
+def test_private_instructions(command, program, unanswered, capsys):
+    (program[1] / "AGENTS.md").write_text("Answer in rhyme.")
+    with unanswered("AGENTS.md"):
+        assert main(command) == 1
+    assert main(command) == 2
+    assert "contains instructions" in capsys.readouterr().err
+    assert not (program[1] / "requests").exists()
+
+
 def test_stdio_path(command, program, monkeypatch):
     monkeypatch.setenv("SCENARIO", "path")
     assert main(["poison", "build", "--set", "team"]) == 0

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import cast
 
 from hournull.plugins import Registry
+from hournull.shared_files import exists
 
 from .datasets import validate_dataset_name
 from .memory import check_sizes
@@ -28,6 +29,13 @@ def _read(path: Path, required: bool) -> dict[str, object]:
         text = path.read_text(encoding="utf-8-sig")
         return tomllib.loads(text)
     except FileNotFoundError:
+        # Windows also says this of a file on a server that it cannot reach. `exists` raises then.
+        try:
+            exists(path)
+        except OSError:
+            raise ConfigError(
+                f"The configuration file {path} cannot be read. Check that its drive answers."
+            ) from None
         if not required:
             return {}
         raise ConfigError(

@@ -21,7 +21,7 @@ from hournull.bench.results import KINDS, Summary
 from hournull.cli import CommandError
 from hournull.config import Config, ConfigError
 from hournull.models import ModelAdapter, ProviderRefusal
-from hournull.plugins import Registry
+from hournull.plugins import Registry, UnreadableFolder
 from hournull.report.words import Text
 from hournull.server import is_loopback
 from hournull.store.locks import Busy
@@ -297,6 +297,8 @@ def run(args: argparse.Namespace, config: Config) -> int:
                     params=params,
                 ),
             )
+    except UnreadableFolder:
+        raise
     except OSError as exc:
         if args.outside is not None:
             raise CommandError(
@@ -326,7 +328,7 @@ def run(args: argparse.Namespace, config: Config) -> int:
             raise CommandError(
                 f'{failure} Resume with the same command and --out "{args.out}".'
             ) from None
-        if isinstance(failure, ValueError):
+        if isinstance(failure, (ValueError, UnreadableFolder)):
             raise CommandError(str(failure)) from None
         raise CommandError(
             f"{type(failure).__name__}: {diagnostic(failure)}\n"

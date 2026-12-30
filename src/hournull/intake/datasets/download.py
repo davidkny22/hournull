@@ -9,7 +9,7 @@ from http.client import HTTPException
 from pathlib import Path
 from urllib.request import urlopen
 
-from hournull.shared_files import retry_permission
+from hournull.shared_files import is_file, retry_permission
 
 from .manifest import Source
 
@@ -21,12 +21,15 @@ class DownloadError(Exception):
 def downloaded(source: Source, cache: Path) -> bool:
     """Return whether the cache holds the file at its listed size. The SHA-256 is not checked."""
     path = source.target(cache)
-    return retry_permission(path.is_file) and retry_permission(path.stat).st_size == source.bytes
+    return (
+        retry_permission(lambda: is_file(path))
+        and retry_permission(path.stat).st_size == source.bytes
+    )
 
 
 def _verified(source: Source, cache: Path) -> bool:
     path = source.target(cache)
-    if not retry_permission(path.is_file):
+    if not retry_permission(lambda: is_file(path)):
         return False
     with retry_permission(lambda: path.open("rb")) as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest() == source.sha256

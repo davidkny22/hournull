@@ -1,10 +1,13 @@
 # Copyright 2026 David Kogan
 # SPDX-License-Identifier: Apache-2.0
 
+import errno
 import json
+import os
 import stat
 import weakref
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from threading import Barrier
 from time import monotonic
 
@@ -14,7 +17,7 @@ from hournull.server import open_server
 from hournull.store import database, writer
 from hournull.store.contract import ValidatedSQL
 
-from .conftest import SEARCH, publish, sample
+from .conftest import SEARCH, TWO_SCOPES, publish, sample
 
 
 def test_generation(setup, monkeypatch):
@@ -62,6 +65,63 @@ def test_frozen(setup, variant, monkeypatch):
         assert db.execute("select current_setting('allowed_paths')").fetchone() == (
             [part.as_posix()],
         )
+
+
+@pytest.mark.parametrize(
+    "folder", ["", "dataset=logs", "class=dns_activity", "dataset=logs-context"]
+)
+def test_unlisted_folder(setup, unanswered, folder):
+    path, store = setup
+    store.replace_context("logs", [])
+    publish(store)
+    cfg, reader = open_server(path)
+    scope = cfg.scopes["reader"]
+    assert reader.run(SEARCH, scope).total_matched == 1
+    publish(store)
+    with unanswered(folder or store.root.name, listing=True), pytest.raises(OSError):
+        reader.run(SEARCH, scope)
+    assert reader.run(SEARCH, scope).total_matched == 2
+
+
+def test_folder_in_use(setup, monkeypatch):
+    path, store = setup
+    publish(store)
+    cfg, reader = open_server(path)
+    scandir, refused = os.scandir, []
+
+    def scan(folder="."):
+        # Windows refuses a folder for a moment while another process deletes in it.
+        if Path(folder).name == "class=dns_activity" and not refused:
+            refused.append(folder)
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
+        return scandir(folder)
+
+    publish(store)
+    monkeypatch.setattr(os, "scandir", scan)
+    assert reader.run(SEARCH, cfg.scopes["reader"]).total_matched == 2 and refused
+
+
+def test_unanswered_overlay(setup, monkeypatch):
+    path, store = setup
+    rel = publish(store).relative_to(store.root)
+    manifest = path.with_name("files.json")
+    manifest.write_text(json.dumps([rel.as_posix()]))
+    overlay = store.root / "_overlay/poison-example" / rel
+    overlay.parent.mkdir(parents=True)
+    overlay.write_bytes((store.root / rel).read_bytes())
+    overlay.chmod(stat.S_IREAD)
+    original = Path.stat
+
+    def silent(file, **kwargs):
+        if "_overlay" in file.parts:
+            raise OSError(errno.ETIMEDOUT, "No answer.")
+        return original(file, **kwargs)
+
+    # Python 3.14 and later answer False where the system gives an error.
+    monkeypatch.setattr(Path, "is_file", lambda file: "_overlay" not in file.parts)
+    monkeypatch.setattr(Path, "stat", silent)
+    with pytest.raises(OSError, match="No answer"):
+        open_server(path, variant="poison-example", snapshot=manifest)
 
 
 def test_budget(setup):
@@ -146,9 +206,43 @@ def test_rebuild(setup):
         print(f"Rebuild over {n} files took {elapsed:.6f}s.")
 
 
+@pytest.mark.parametrize(
+    "dataset,cls,folder",
+    [
+        ("private", "dns_activity", "dataset=private"),
+        ("logs", "http_activity", "class=http_activity"),
+        ("private", "dns_activity", "dataset=private-context"),
+    ],
+)
+def test_ungranted_folder_is_not_listed(setup, unanswered, dataset, cls, folder):
+    path, store = setup
+    path.write_text('[scopes.reader]\ndatasets=["logs"]\nclasses=["dns_activity"]')
+    store.replace_context(dataset, [])
+    publish(store, dataset, cls)
+    publish(store)
+    with unanswered(folder, listing=True):
+        cfg, reader = open_server(path)
+        assert reader.run(SEARCH, cfg.scopes["reader"]).total_matched == 1
+
+
+def test_unlisted_folder_of_one_scope(setup, unanswered, caplog):
+    path, store = setup
+    path.write_text(TWO_SCOPES)
+    publish(store)
+    publish(store, "private")
+    with unanswered("dataset=private", listing=True):
+        cfg, reader = open_server(path)
+        assert "other" in caplog.text
+        assert reader.run(SEARCH, cfg.scopes["reader"]).total_matched == 1
+        with pytest.raises(OSError):
+            reader.run(SEARCH, cfg.scopes["other"])
+    assert reader.run(SEARCH, cfg.scopes["other"]).total_matched == 1
+    with unanswered(store.root.name, listing=True), pytest.raises(OSError):
+        open_server(path)
+
+
 @pytest.mark.parametrize("hidden", ["dataset", "class"])
-@pytest.mark.parametrize("fixed", [False, True])
-def test_ungranted_part_is_not_resolved(setup, monkeypatch, hidden, fixed):
+def test_ungranted_part_is_not_resolved(setup, monkeypatch, hidden):
     from pathlib import Path
 
     path, store = setup
@@ -159,28 +253,11 @@ def test_ungranted_part_is_not_resolved(setup, monkeypatch, hidden, fixed):
         if hidden == "dataset"
         else publish(store, "logs", "http_activity")
     )
-    snapshot = path.with_name("snapshot.json") if fixed else None
-    if snapshot:
-        snapshot.write_text(
-            json.dumps([p.relative_to(store.root).as_posix() for p in (own, other)])
-        )
+    snapshot = path.with_name("snapshot.json")
+    snapshot.write_text(json.dumps([p.relative_to(store.root).as_posix() for p in (own, other)]))
     original = Path.resolve
-    glob = Path.glob
-
-    def vanish():
-        other.chmod(stat.S_IREAD | stat.S_IWRITE)
-        other.unlink()
-
-    def listing(self, pattern, **kwargs):
-        candidates = tuple(glob(self, pattern, **kwargs))
-        if other in candidates and other.exists():
-            vanish()
-        return iter(candidates)
-
-    if fixed:
-        vanish()
-    else:
-        monkeypatch.setattr(Path, "glob", listing)
+    other.chmod(stat.S_IREAD | stat.S_IWRITE)
+    other.unlink()
 
     def resolve(self, *args, **kwargs):
         if self == other:
@@ -190,7 +267,6 @@ def test_ungranted_part_is_not_resolved(setup, monkeypatch, hidden, fixed):
     monkeypatch.setattr(Path, "resolve", resolve)
     cfg, reader = open_server(path, snapshot=snapshot)
     assert reader.run(SEARCH, cfg.scopes["reader"]).total_matched == 1
-    assert not other.exists()
 
 
 def test_granted_part_must_exist(setup):

@@ -75,12 +75,18 @@ def _list(manifests: tuple[Manifest, ...], cache: Path, backend: Backend) -> Non
     print("Dataset  Profile  License  Year  Bytes  Downloaded  Imported")
     for manifest in manifests:
         # Context alone makes a dataset visible. Only event partitions have classes.
-        imported = {
-            name: bool(reader.schema(Scope(datasets=(name,), classes=("*",))).classes)
-            for names in manifest.profiles.values()
-            for name in names
-        }
-        present = {source: downloaded(source, cache) for source in manifest.files}
+        try:
+            imported = {
+                name: bool(reader.schema(Scope(datasets=(name,), classes=("*",))).classes)
+                for names in manifest.profiles.values()
+                for name in names
+            }
+            present = {source: downloaded(source, cache) for source in manifest.files}
+        except OSError as exc:
+            raise CommandError(
+                f"hournull could not look into {str(exc.filename or cache)!a}. Check that its "
+                "drive answers and that you may open it."
+            ) from None
         for profile, names in manifest.profiles.items():
             files = manifest.sources(profile)
             print(

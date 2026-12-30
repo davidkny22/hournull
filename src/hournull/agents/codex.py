@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from hournull.models import Object
-from hournull.shared_files import retry_permission
+from hournull.shared_files import exists, retry_permission
 
 from . import OutsideConfig, OutsideResult
 from .process import executable, launch, version
@@ -75,7 +75,7 @@ class Codex:
         self.home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").resolve()
         for name in ("AGENTS.md", "AGENTS.override.md"):
             path = self.home / name
-            if path.exists() and path.stat().st_size:
+            if exists(path) and path.stat().st_size:
                 raise ValueError(
                     f"{path} contains instructions. Set CODEX_HOME to a dedicated folder "
                     "and run codex login there once."

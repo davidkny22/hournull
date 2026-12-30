@@ -7,6 +7,8 @@ import stat
 import sys
 from pathlib import Path
 
+from hournull.shared_files import exists, find, is_file
+
 from . import writer
 from .layout import component
 
@@ -46,9 +48,9 @@ def dataset_files(root: Path, name: str) -> list[Path]:
     """Return the event and context files of a dataset."""
     folder = root / f"dataset={writer.validate_dataset_name(name)}"
     return [
-        *folder.glob("class=*/date=*/part-*.parquet"),
-        *folder.glob("class=*/date=*/merged-*.parquet"),
-        *folder.with_name(folder.name + "-context").glob("context-*.parquet"),
+        *find(folder, "class=*/date=*/part-*.parquet"),
+        *find(folder, "class=*/date=*/merged-*.parquet"),
+        *find(folder.with_name(folder.name + "-context"), "context-*.parquet"),
     ]
 
 
@@ -56,8 +58,8 @@ def remove_sources(root: Path, names: set[str]) -> None:
     """Delete the stored record IDs of the named OpenSearch sources."""
     for name in sorted(names):
         folder = checked(root, root / "_sources" / component(name))
-        if folder.exists():
-            for path in folder.rglob("*"):
-                if path.is_file():
+        if exists(folder):
+            for path in find(folder, "**/*"):
+                if is_file(path):
                     writer._discard(checked(root, path))
                     writer._sync_directory(path.parent)

@@ -4,7 +4,6 @@
 """Query from a separate process throughout publication and compaction."""
 
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from threading import Event
 from time import monotonic
 
@@ -141,7 +140,7 @@ def test_search_during_retirement(tmp_path, monkeypatch):
 
     from hournull.cli import main
     from hournull.server import open_server
-    from hournull.store import compaction
+    from hournull.store import catalog, compaction
     from tests.store.test_store import event, put
 
     config = tmp_path / "hournull.toml"
@@ -155,21 +154,21 @@ def test_search_during_retirement(tmp_path, monkeypatch):
     scope = cfg.scopes["reader"]
     query = TypedQuery("search_events")
     remove = compaction.remove
-    glob = Path.glob
+    find = catalog.find
     counts = []
 
     def retire(root, path):
         if counts:
             return remove(root, path)
 
-        def listing(folder, pattern, **kwargs):
-            yield from glob(folder, pattern, **kwargs)
-            if folder == root and pattern.endswith("date=*/*.parquet"):
+        def listing(folder, pattern):
+            yield from find(folder, pattern)
+            if pattern == "date=*/*.parquet":
                 remove(root, path)
 
         # Finish one deletion between directory enumeration and metadata reads.
         with monkeypatch.context() as patch:
-            patch.setattr(Path, "glob", listing)
+            patch.setattr(catalog, "find", listing)
             counts.append(reader.run(query, scope).total_matched)
         assert not path.exists()
 

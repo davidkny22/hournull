@@ -11,6 +11,7 @@ from importlib import import_module
 from pathlib import Path
 
 from hournull.config import ConfigError, load_config
+from hournull.plugins import UnreadableFolder
 
 
 class CommandError(Exception):
@@ -70,7 +71,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ConfigError as exc:
         print(exc, file=sys.stderr)
         return 2
-    except CommandError as exc:
+    except (CommandError, UnreadableFolder) as exc:
         print(exc, file=sys.stderr)
         return 1
     except Exception as exc:
