@@ -222,7 +222,21 @@ SUBJECT = {"subjectUserName": "kim", "subjectDomainName": "LAB"}
                 }
             },
             "u",
-            "LAB",
+            None,
+        ),
+        (
+            {
+                "win": {
+                    "eventdata": WINDOWS
+                    | {
+                        "targetDomainName": "-",
+                        "subjectUserName": "WEB1$",
+                        "subjectDomainName": "OTHER",
+                    }
+                }
+            },
+            "su",
+            None,
         ),
         (
             {
@@ -244,7 +258,14 @@ SUBJECT = {"subjectUserName": "kim", "subjectDomainName": "LAB"}
             None,
         ),
     ],
-    ids=["logon", "logon without a target", "sysmon", "suricata", "cloudtrail"],
+    ids=[
+        "logon",
+        "logon without a target",
+        "target without a domain",
+        "sysmon",
+        "suricata",
+        "cloudtrail",
+    ],
 )
 def test_wazuh_columns(packs, data, columns, domain):
     ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
@@ -264,11 +285,11 @@ def test_wazuh_keeps_what_it_does_not_use(packs):
         "srcip": "192.0.2.1",
         "src_ip": "203.0.113.9",
         "dstuser": "kim",
-        "win": {"eventdata": WINDOWS},
+        "win": {"eventdata": WINDOWS | SUBJECT | {"subjectDomainName": "OTHER"}},
     }
     ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
     assert ev.observables["src_ip"] == "192.0.2.1"
-    assert "203.0.113.9" in str(ev.event["unmapped"])
+    assert all(value in str(ev.event["unmapped"]) for value in ("203.0.113.9", "OTHER"))
 
 
 def test_unterminated_quote():

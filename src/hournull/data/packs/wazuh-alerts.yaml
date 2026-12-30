@@ -51,11 +51,12 @@ routes:
         - {from: data.win.eventdata.user, transform: *account}
         - {from: data.win.eventdata.subjectUserName, transform: *account}
         - {from: data.aws.userIdentity.userName}
+      # The domain of the subject belongs to another account when the target has none, so it stays
+      # under unmapped.
       evidences.0.user.domain:
         - {from: data.dstuser, transform: *domain}
         - {from: data.win.eventdata.targetDomainName, transform: *absent}
         - {from: data.win.eventdata.user, transform: *domain}
-        - {from: data.win.eventdata.subjectDomainName, transform: *absent}
     flagged: [raw_data, evidences.0.url, evidences.0.actor.user, evidences.0.user, metadata.log_source, finding_info.title, finding_info.types]
     observables: &columns
       action: finding_info.title
