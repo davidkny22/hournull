@@ -8,6 +8,17 @@ import pytest
 from hournull.config import ConfigError, load_config
 
 
+def test_class_that_ocsf_does_not_have(tmp_path):
+    file = tmp_path / "hournull.toml"
+    file.write_text('[scopes.reader]\ndatasets=["logs"]\nclasses=["dns","http_activity","*"]\n')
+    with pytest.raises(ConfigError) as caught:
+        load_config(file)
+    assert "scopes.reader.classes" in str(caught.value) and "'dns'" in str(caught.value)
+    assert "http_activity" not in str(caught.value)
+    file.write_text(file.read_text().replace('"dns"', '"dns_activity"'))
+    assert load_config(file).scopes["reader"].classes[0] == "dns_activity"
+
+
 def test_defaults(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     config = load_config()

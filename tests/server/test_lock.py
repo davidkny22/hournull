@@ -11,12 +11,70 @@ import duckdb
 import pytest
 
 from hournull.config import ConfigError
+from hournull.config.schema import Scope
 from hournull.ocsf import get_class
 from hournull.server import open_server
 from hournull.store import database
+from hournull.store import reader as reader_module
 from hournull.store.contract import ContextRecord, ValidatedSQL
+from hournull.store.locks import Busy, exclusive
 
 from .conftest import SEARCH, TWO_SCOPES, publish
+
+
+def _use_temporary_files(db):
+    """Run a query that does not fit into 60 MB, and return the folder with DuckDB's files."""
+    query = "select count(*) from (select distinct i, md5(i::text) from range(1500000) t(i))"
+    assert db.execute(query).fetchone() == (1500000,)
+    (folder,) = db.execute("select current_setting('temp_directory')").fetchone()
+    assert list(Path(folder).iterdir())
+    return Path(folder)
+
+
+def test_temporary_files_of_two_servers(setup):
+    path, store = setup
+    publish(store)
+    path.write_text('[scopes.reader]\ndatasets=["*"]\nclasses=["*"]\nmax_memory="60MB"')
+    folders = []
+    for _ in range(2):
+        cfg, reader = open_server(path)
+        with reader._instance(cfg.scopes["reader"]) as (db, _):
+            folders.append(_use_temporary_files(db))
+    assert folders[0] != folders[1]
+    assert {f.parent for f in folders} == {(cfg.server.spill_dir / "reader").resolve()}
+
+
+def test_temporary_files_without_a_server(setup, monkeypatch):
+    path, store = setup
+    publish(store)
+    monkeypatch.setattr(reader_module, "gettempdir", lambda: str(path.parent))
+    reader = store.open_readonly()
+    with reader._instance(Scope(("*",), ("*",), max_memory="60MB")) as (db, _):
+        assert _use_temporary_files(db).parent == path.parent
+
+
+def test_temporary_files_of_other_servers(setup):
+    path, store = setup
+    publish(store)
+    path.write_text('[scopes.reader]\ndatasets=["*"]\nclasses=["*"]\nmax_memory="60MB"')
+    spill = path.parent / "hournull-spill"
+    for name in ("hournull-killed", "hournull-running"):
+        (spill / "reader" / f"{name}-1").mkdir(parents=True)
+        (spill / "reader" / f"{name}-1" / "data.tmp").write_bytes(b"x")
+        (spill / f"{name}.lock").touch()
+    (spill / "reader" / "notes").mkdir()
+    with exclusive(spill / "hournull-running.lock"):
+        first = open_server(path)
+        assert {f.name for f in (spill / "reader").iterdir()} == {"hournull-running-1", "notes"}
+        (own,) = set(spill.glob("*.lock")) - {spill / "hournull-running.lock"}
+        with pytest.raises(Busy), exclusive(own):
+            pass
+    cfg, reader = first
+    with reader._instance(cfg.scopes["reader"]) as (db, _):
+        folder = _use_temporary_files(db)
+        open_server(path)
+        assert list(folder.iterdir())
+    assert not (spill / "reader" / "hournull-running-1").exists()
 
 
 def test_lock(setup):
@@ -106,7 +164,7 @@ def test_scoped_spill(setup, monkeypatch, active, idle):
         pending = pool.submit(reader.run_sql, query, scope)
         while not pending.done():
             assert not any(other.iterdir())
-            if any(p.is_file() for p in own.iterdir()) and not pending.done():
+            if any(p.is_file() for p in own.rglob("*")) and not pending.done():
                 spilled = True
             # Sample every millisecond without keeping a CPU busy between samples.
             wait([pending], timeout=0.001)

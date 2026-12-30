@@ -63,7 +63,9 @@ class Database:
         self.root = root
         self.fixed = fixed
         self.scope = scope
+        # The start of a path. Each build adds a number, since a call can still use the last one.
         self.spill = spill
+        self._builds = 0
         self.config = config
         self._lock = Lock()
         self._current: Instance | None = None
@@ -77,7 +79,9 @@ class Database:
             # Each call opens a cursor. A session-local time zone would not reach it.
             db.execute("SET GLOBAL TimeZone='UTC'")
             db.execute("SET allowed_paths = ?", [[str(f.path) for f in files]])
-            db.execute("SET temp_directory = ?", [str(self.spill)])
+            # DuckDB names its temporary files after the process ID, which two containers can share.
+            self._builds += 1
+            db.execute("SET temp_directory = ?", [f"{self.spill}-{self._builds}"])
             db.execute("SET memory_limit = ?", [self.scope.max_memory])
             db.execute("SET max_temp_directory_size = ?", [self.scope.max_spill])
             db.execute("SET enable_external_access=false")

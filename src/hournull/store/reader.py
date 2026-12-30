@@ -24,6 +24,7 @@ from .layout import component
 from .open_fields import parent
 from .other import describe, lookup
 from .queries import events
+from .spill import claim
 from .sql_cells import needs_envelope
 from .watchdog import call_deadline as call_deadline
 from .watchdog import check_deadline, watchdog
@@ -52,6 +53,7 @@ class Reader:
         unread: list[OSError] = []
         folders: set[Path] = set()
         spill.mkdir(parents=True, exist_ok=True)
+        owner, self._claim = claim(spill)
         for name, scope in scopes.items():
             folder = spill / component(name)
             folder.mkdir(exist_ok=True)
@@ -61,7 +63,7 @@ class Reader:
                     "Give each scope its own folder under server.spill_dir."
                 )
             folders.add(folder)
-            database = Database(self._root, self._fixed, scope, folder, config)
+            database = Database(self._root, self._fixed, scope, folder / owner, config)
             try:
                 with database.call():
                     pass
