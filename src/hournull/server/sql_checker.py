@@ -19,13 +19,16 @@ from sqlglot.parsers.duckdb import DuckDBParser
 from hournull.store.contract import ValidatedSQL
 
 from . import budget
-from .sql_trees import equivalent
+from .sql_trees import TOO_LARGE, equivalent
 from .validation import Refusal
 
 _POLICY = json.loads(files(__package__).joinpath("sql_policy.json").read_bytes())
 _NODES = frozenset(_POLICY["nodes"])
 _FUNCTIONS = frozenset(_POLICY["functions"])
 _ROOTS = (exp.Select, exp.Union, exp.Intersect, exp.Except)
+# Python's garbage collector stops every thread while a query is split into tokens, and longer for a
+# longer query. At this length, that can already take more than a second.
+_MOST_CHARACTERS = 1_000_000
 _ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
 
 
@@ -148,6 +151,8 @@ def check_sql(query: str, max_rows: int) -> ValidatedSQL:
     try:
         if "\x00" in query:
             raise Refusal("Remove null characters from the query.")
+        if len(query) > _MOST_CHARACTERS:
+            raise Refusal(TOO_LARGE)
         tree = _parse(query)
         _check(tree, {"events", "context"})
         budget.check()

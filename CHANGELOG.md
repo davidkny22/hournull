@@ -25,6 +25,9 @@ starts with **Breaking:**.
 - Incomplete Sysmon events are kept. They used to be thrown away. If you still have all the log
   files of a dataset, you can get those events back: delete the dataset with `hournull datasets
   drop`, then import the log files and any context file again.
+- hournull refuses SQL queries that are too large to check in time, and asks the agent to split them
+  up. It used to let them run several seconds past the time limit. Some queries that got an answer
+  before are refused too, such as a list of 100,000 IP addresses.
 
 ## [0.1.0] - 2026-12-28
 

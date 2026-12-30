@@ -14,6 +14,13 @@ from sqlglot import exp
 from hournull.config.schema import Scope
 
 from . import budget
+from .validation import Refusal
+
+# json.loads stops every thread of the server until it has read a whole tree. That takes about half
+# a second at this many characters. The length of the query does not tell how large DuckDB's tree
+# gets, since `CASE x WHEN` holds a copy of x in each branch.
+_MOST_JSON = 20_000_000
+TOO_LARGE = "The query is too large or too complex to check in time. Split it into several queries."
 
 
 @cache
@@ -119,6 +126,25 @@ def _bare(tree: exp.Expr) -> exp.Expr:
     return tree
 
 
+def _duckdb_tree(query: str) -> dict[str, Any]:
+    """Return DuckDB's own parse tree of a query. Raise Refusal when it is too large to read."""
+    # Nothing can interrupt either step, so look at the time after each.
+    try:
+        with _parser().cursor() as db:
+            row = db.execute("SELECT json_serialize_sql(?::VARCHAR)", [query]).fetchone()
+    except duckdb.OutOfMemoryException:
+        raise Refusal(TOO_LARGE) from None
+    budget.check()
+    if row and len(row[0]) > _MOST_JSON:
+        raise Refusal(TOO_LARGE)
+    tree: dict[str, Any] = json.loads(row[0]) if row else {"error": True}
+    # DuckDB raises the error above or returns it in place of the tree.
+    if tree.get("error_type") == "out of memory":
+        raise Refusal(TOO_LARGE)
+    budget.check()
+    return tree
+
+
 def equivalent(tree: exp.Expr, again: exp.Expr, query: str, generated: str) -> bool:
     """Return whether two queries parse to equal trees in both SQLGlot and DuckDB.
 
@@ -127,15 +153,5 @@ def equivalent(tree: exp.Expr, again: exp.Expr, query: str, generated: str) -> b
     if _bare(tree) != _bare(again):
         return False
     budget.check()
-    with _parser().cursor() as db:
-        row = db.execute(
-            "SELECT json_serialize_sql(?::VARCHAR), json_serialize_sql(?::VARCHAR)",
-            [query, generated],
-        ).fetchone()
-    if row is None:
-        return False
-    budget.check()
-    first = json.loads(row[0])
-    budget.check()
-    second = json.loads(row[1])
+    first, second = _duckdb_tree(query), _duckdb_tree(generated)
     return not first["error"] and not second["error"] and _normalize(first) == _normalize(second)
