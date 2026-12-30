@@ -63,6 +63,8 @@ There is one exception. The questions about one attack share a conversation on t
 
 You can also start with `quick`, look at what it cost, and then run the same command with `--profile standard` or `--profile full`. hournull will add the missing runs. Decide by the cost, and not the results. If you only add runs when you don't like the results, the numbers no longer describe the agent.
 
+Until you have all the runs you want, two things have to stay the same, or hournull won't add to the results: the logs in the dataset, and the version of Claude Code or Codex. So import a copy of your logs into a dataset of its own for the benchmark, and turn off the agent's automatic updates.
+
 ## Find out if a model already knows the answers
 
 The public logs and the answers to the questions are on the internet, so a model may have seen them during training. You can add `--no-server` to ask each question once more without any tools. If a model answers well without the logs, it may have known them already.

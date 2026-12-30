@@ -78,6 +78,9 @@ Without `shortened`, `value` holds the whole text. When hournull cuts it, the wr
 `"shortened": true` and the full character count in `chars`. Every `read_untrusted` slice
 includes both fields and a `next_offset` that is null at the end.
 
+Put `yes`, `no`, `on`, `off` and numbers that start with 0 in quotes, as in `equals: 'no'`. YAML
+reads them as true, false or another number otherwise, and they match nothing in your logs.
+
 Use `trusted` only when you know who sets the value and an attacker cannot choose it. For example,
 if the VPN sets its own region from an administrator's settings, you can map that field to
 `cloud.region` and add `trusted: [cloud.region]` beside `flagged`. Leave it out if a client can

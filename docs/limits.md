@@ -21,7 +21,7 @@
 
 ## Importing
 
-- **hournull reads a file once.** If you add more logs to the file after importing it, they won't be imported. The report names the file.
+- **hournull reads a file once.** If you add more logs to the file after importing it, they won't be imported. The report names the file. A file whose logs `retention_days` has deleted isn't imported again either. For both, delete the dataset with `hournull datasets drop` and import its files again.
 - **Some records can end up in hournull twice.** This can happen if you import an older and shorter copy of a file after the file itself. It can also happen if the source gives you one record in two different files.
 - **Some searches miss an incomplete Sysmon event.** If an event lacks something that its kind needs, such as the computer name, hournull keeps it as a base event. You can find it by time, by user and by the process that acted, but not by class, domain or file hash. No search by process finds an incomplete event about the start of a process. A search by process also misses every event that doesn't give the ID of the process. An agent whose scope lists `classes` needs `base_event` in that list. Export these events whole.
 - **Windows can't open very long paths by default.** `ingest` names the files and folders whose paths have about 260 characters or more, and it imports the rest. To import them too, move the logs to a shorter path or turn on [long paths](https://learn.microsoft.com/windows/win32/fileio/maximum-file-path-limitation) in Windows.

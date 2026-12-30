@@ -18,6 +18,8 @@ Files can be compressed with gzip or not.
 
 From a Splunk export, hournull reads these sourcetypes: `suricata`, `iis`, `fgt_utm`, `fgt_event`, `fgt_traffic`, `stream:http`, `stream:dns`, `WinRegistry`, `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational`, `WinEventLog:System`, `WinEventLog:Security`, `WinEventLog:Application`, `XmlWinEventLog:System`, `XmlWinEventLog:Security` and `XmlWinEventLog:Application`.
 
+Set the time zone of your Splunk account to UTC before you export. Of the names of time zones, hournull only knows UTC, GMT and those of the US. It rejects a row whose time says `CET`, and it takes `CST` for US Central Time.
+
 For any other sourcetype, name the mapping pack yourself with `--pack` (a mapping pack is the file that tells hournull how to read one log format). That works when the raw text of the record has the form that pack reads.
 
 To read a log format that is not in the table above, you need to write a single YAML file. See [Mapping pack](extending.md#mapping-pack).
