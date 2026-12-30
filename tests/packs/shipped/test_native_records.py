@@ -289,7 +289,13 @@ def test_wazuh_keeps_what_it_does_not_use(packs):
     }
     ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
     assert ev.observables["src_ip"] == "192.0.2.1"
-    assert all(value in str(ev.event["unmapped"]) for value in ("203.0.113.9", "OTHER"))
+    assert {field["name"]: field["value"] for field in ev.event["unmapped"].values()} == {
+        "data.src_ip": "203.0.113.9",
+        "data.win.eventdata.targetUserName": "kim",
+        "data.win.eventdata.ipAddress": "203.0.113.9",
+        "data.win.eventdata.subjectUserName": "kim",
+        "data.win.eventdata.subjectDomainName": "OTHER",
+    }
 
 
 def test_unterminated_quote():
