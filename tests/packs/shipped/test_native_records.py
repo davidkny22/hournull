@@ -362,6 +362,77 @@ def test_wazuh_keeps_what_it_does_not_use(packs):
     }
 
 
+VPN = (
+    'type="event" subtype="vpn" logid="0101039424" devname="fw" eventtime=1557513467 '
+    'action="{}" remip=203.0.113.9 user="{}" msg="A message" '
+)
+
+
+@pytest.mark.parametrize(
+    ("line", "kind", "activity", "status", "user"),
+    [
+        (VPN.format("tunnel-up", "LAB\\kim"), "tunnel_activity", 1, 0, "kim"),
+        (VPN.format("tunnel-down", "kim"), "tunnel_activity", 2, 0, "kim"),
+        (
+            VPN.format("negotiate", "N/A") + 'xauthuser="kim" locip=10.0.0.5 status="success"',
+            "tunnel_activity",
+            99,
+            1,
+            "kim",
+        ),
+        (VPN.format("ssl-login-fail", "kim"), "authentication", 1, 2, "kim"),
+        (VPN.format("ssl-login-fail", "N/A"), "authentication", 1, 2, "n/a"),
+    ],
+)
+def test_vpn(packs, line, kind, activity, status, user):
+    ev = mapped(packs, DATE + line)
+    assert ev.class_name == kind
+    assert ev.event["activity_id"] == activity
+    assert ev.event.get("status_id", 0) == status
+    assert ev.observables["src_ip"] == "203.0.113.9"
+    assert ev.observables.get("dst_ip") == ("10.0.0.5" if "locip" in line else None)
+    assert ev.observables["user"] == user
+    assert "user.name" in ev.flagged
+
+
+@pytest.mark.parametrize(
+    ("users", "user", "kept"),
+    [
+        ('user="kim" xauthuser="LAB\\lee"', {"name": "kim"}, {"xauthuser": "LAB\\lee"}),
+        ('user="N/A" xauthuser="LAB\\lee"', {"name": "lee", "domain": "LAB"}, {"user": "N/A"}),
+        ('xauthuser="LAB\\lee"', {"name": "lee", "domain": "LAB"}, {}),
+        ('user="LAB\\kim"', {"name": "kim", "domain": "LAB"}, {}),
+    ],
+    ids=["both", "an empty one", "only xauthuser", "only user"],
+)
+def test_vpn_users(packs, users, user, kept):
+    line = f'type="event" subtype="vpn" tz="+0000" action="negotiate" remip=203.0.113.9 {users}'
+    ev = mapped(packs, DATE + line)
+    left = {field["name"]: field["value"] for field in ev.event["unmapped"].values()}
+    assert ev.event["user"] == user
+    assert {name: value for name, value in left.items() if "user" in name} == kept
+
+
+def test_vpn_without_an_address(packs):
+    ev = mapped(packs, DATE + 'type="event" subtype="vpn" tz="+0000" action="shutdown"')
+    assert ev.class_name == "base_event"
+
+
+@pytest.mark.parametrize(
+    ("line", "title"),
+    [
+        (
+            'subtype="virus" eventtype="outbreak-prevention" virus="503e99fe" filename="a.exe"',
+            "503e99fe",
+        ),
+        ('subtype="ips" eventtype="signature" attack="Some.Attack"', "Some.Attack"),
+    ],
+)
+def test_block_without_a_number(packs, line, title):
+    ev = mapped(packs, DATE + f'type="utm" {line} logid="0204008202" tz="+0000" ' + PAIR)
+    assert ev.event["finding_info"] == {"uid": "0204008202", "title": title}
+
+
 def test_unterminated_quote():
     from hournull.packs.pairs import kv
 

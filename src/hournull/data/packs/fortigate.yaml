@@ -121,7 +121,7 @@ routes:
       device.type_id: *unknown
       message: *msg
       action: *action
-      finding_info.uid: {from: incidentserialno}
+      finding_info.uid: [{from: incidentserialno}, *code]
       finding_info.title: {from: attack}
       evidences.0.src_endpoint.ip: *src
       evidences.0.dst_endpoint.ip: *dst
@@ -137,7 +137,8 @@ routes:
     when: [{field: type, equals: utm}, {field: subtype, equals: virus}, {field: virus, exists: true}]
     map: &virusFields
       <<: *ipsFields
-      finding_info.uid: {from: virusid}
+      # A block by the hash of a file names no virusid.
+      finding_info.uid: [{from: virusid}, *code]
       finding_info.title: {from: virus}
       evidences.0.file.name: {from: filename}
       evidences.0.file.type_id: {value: 1}
@@ -196,6 +197,48 @@ routes:
 
   - <<: *auth
     when: [*event, *login, *user, {field: dstip, exists: true}]
+
+  - <<: *auth
+    when: [*event, &vpn {field: subtype, equals: vpn}, {field: action, equals: ssl-login-fail}, *user, {field: devname, exists: true}]
+    activity: Logon
+    map:
+      <<: *authFields
+      status_id: {value: 2}
+      src_endpoint.ip: &remote {from: remip}
+
+  # A line can name two users. Each route reads the name and the domain of one, and the other stays
+  # under unmapped.
+  - &tunnel
+    parse: kv
+    class: tunnel_activity
+    when: [*event, *vpn, &peer {field: remip, exists: true}, {field: user, in: ["", "-", N/A]}]
+    activity: {from: action, transform: [{map_values: {tunnel-up: Open, tunnel-down: Close}}]}
+    map: &tunnelFields
+      time: *instant
+      metadata.loggers.0.name: *sensor
+      metadata.log_name: *source
+      metadata.event_code: *code
+      device.name: *device
+      device.type_id: *unknown
+      message: *msg
+      action: *action
+      status_id: {from: status, transform: [{map_values: {success: 1, failed: 2, failure: 2}}]}
+      user.name: {from: xauthuser, transform: [account_name]}
+      user.domain: {from: xauthuser, transform: [account_domain]}
+      src_endpoint.ip: *remote
+      dst_endpoint.ip: {from: locip}
+    flagged: [user.name, user.domain, message, action, metadata.event_code, metadata.log_name, metadata.loggers]
+    observables: {src_ip: src_endpoint.ip, dst_ip: dst_endpoint.ip, user: user.name, action: action}
+
+  - <<: *tunnel
+    when: [*event, *vpn, *peer, *user]
+    map:
+      <<: *tunnelFields
+      user.name: {from: user, transform: [account_name]}
+      user.domain: {from: user, transform: [account_domain]}
+
+  - <<: *tunnel
+    when: [*event, *vpn, *peer]
 
   - &system
     parse: kv
