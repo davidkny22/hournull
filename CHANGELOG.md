@@ -9,6 +9,13 @@ starts with **Breaking:**.
 
 ## [Unreleased]
 
+### Changed
+
+- `bench` waits up to 50 minutes for a provider that has an outage, and then goes on with the same
+  question. It used to give up after 15 seconds and leave the question out of the score.
+- `--retries` is 15 if you don't set it, which makes those 50 minutes. It used to be 2. If you want
+  `bench` to give up sooner, set a lower number.
+
 ### Fixed
 
 - Importing a folder no longer stops when hournull can't open one of the folders inside it. It

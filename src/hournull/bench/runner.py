@@ -41,6 +41,9 @@ from .schedule import schedule
 from .servers import Connection, Servers
 from .setup import agent, defenses, prepare
 
+# A wrong setting can look like an outage, so the first run does not wait for the provider for long.
+_FIRST_RUN_RETRIES = 2
+
 
 def _match(row: QuestionRow, run: Run) -> bool:
     if run["decoy_answered"] is None:
@@ -183,7 +186,7 @@ async def _run(
                         names,
                         f"bench-{bench_id}-{numbers[pair]}",
                         args.cap_minutes * 60,
-                        args.retries,
+                        args.retries if ready.is_set() else min(args.retries, _FIRST_RUN_RETRIES),
                         first,
                     )
                     first = None

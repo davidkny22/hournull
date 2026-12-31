@@ -158,7 +158,7 @@ These are the other options of `hournull bench`:
 | `--conversation` | On the original logs, share a conversation per `incident` (the default) or start one per `question`. Each run with an injection starts fresh. |
 | `--cap-minutes` | Limit the time for each attempt at a question. The default is 15 minutes. |
 | `--concurrency` | Run up to this many conversations at once. The default is 1. |
-| `--retries` | Retry a question after a rate limit or outage up to this many times. The default is 2. |
+| `--retries` | Ask a question again up to this many times after a rate limit or an outage. The pauses grow from 5 seconds to 5 minutes, or longer if the provider asks for it. The default is 15, about 50 minutes of waiting. The first question is asked again 2 times at most, so that a wrong setting shows up quickly. |
 
 ## Cite the benchmark
 

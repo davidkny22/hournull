@@ -11,10 +11,17 @@ import mcp  # noqa: F401
 import pytest
 import yaml
 
+from hournull.bench import attempts
 from hournull.cli import main
 from hournull.ocsf import get_class
 from hournull.store import DuckDBBackend
 from hournull.store.contract import ContextRecord, StoredEvent
+
+
+@pytest.fixture(autouse=True)
+def no_pauses(monkeypatch):
+    """Ask a question again at once. The tests of the pauses set them back."""
+    monkeypatch.setattr(attempts, "_LONGEST_PAUSE", 0)
 
 
 @pytest.fixture

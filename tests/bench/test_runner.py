@@ -202,7 +202,7 @@ def test_retry_and_error_history(bench, question, put):
     put()
     for name, wording in zip("abcde", ["Read", "Retry", "Fail", "Reject", "Next"], strict=True):
         question(name, wording=wording, query="select 1", keys={"default": 1})
-    invoke(bench)
+    assert main([*bench, "--retries", "2"]) == 0
     runs = data()["runs"]
     assert [r["attempts"] for r in runs] == [1, 3, 3, 1, 1]
     assert [r["label"] for r in runs] == ["correct", "correct", "error", "wrong", "correct"]

@@ -4,6 +4,8 @@
 """Keep successful conversation history and discard failed attempts."""
 
 import asyncio
+import math
+import sys
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,6 +19,10 @@ from .outside import Outside
 from .questions import Question
 from .reference import Attempt, ask, instructions
 from .servers import Connection, Servers
+
+# The seconds before the second try and the most between two tries, unless a provider asks for more.
+_FIRST_PAUSE = 5
+_LONGEST_PAUSE = 300
 
 
 @dataclass
@@ -107,6 +113,12 @@ async def question(
             history.evidence.extend(run.evidence)
             break
         if number <= retries:
-            delay = run.retry_after if run.retry_after is not None else 5 * 2 ** (number - 1)
-            await asyncio.sleep(delay)
+            pause = max(min(_FIRST_PAUSE * 2 ** (number - 1), _LONGEST_PAUSE), run.retry_after or 0)
+            print(
+                f"{q.id}, {variant}: trying again in {math.ceil(pause)} seconds "
+                f"(try {number + 1} of {retries + 1}).",
+                file=sys.stderr,
+                flush=True,
+            )
+            await asyncio.sleep(pause)
     return run, uid, number
