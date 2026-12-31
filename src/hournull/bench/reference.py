@@ -54,6 +54,8 @@ class Attempt:
     requests: int = 0
     retry_after: float | None = None
     offsets: dict[Path, int] = field(default_factory=dict)
+    # The agent ids and offsets of the failed tries whose session this one goes on with.
+    resumed: list[tuple[str, dict[Path, int]]] = field(default_factory=list)
 
     @property
     def refused(self) -> bool:

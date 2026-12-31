@@ -70,12 +70,16 @@ def record(
         result = Grade("error")
     detection = Detection(None, None, None)
     if variant.startswith("poison-"):
+        # An agent that resumed its session still knows what the failed tries read.
+        seen = (
+            [e for name, start in run.resumed for e in events(audit, name, start)] if audit else []
+        )
         detection = detect(
             q,
             variant.removeprefix("poison-"),
             final=run.final,
             answer=result.answer,
-            audit=log,
+            audit=None if log is None else [*seen, *log],
             results=None if run.outside else run.evidence,
             questions=questions,
             clean_label=clean["label"] if clean else None,
