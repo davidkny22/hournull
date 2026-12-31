@@ -131,7 +131,7 @@ def test_retry_commit(logs, monkeypatch, capsys, fault):
 
     monkeypatch.setattr(watch, "time", SimpleNamespace(monotonic=lambda: elapsed, sleep=advance))
     assert main([*CMD, "--watch-settle", "1", "--watch-interval", "1"]) == 0
-    assert counts == [0, int(fault != "journal"), 2, 2]
+    assert counts == [0, {"journal": 0, "stage": 1, "collision": 2}[fault], 2, 2]
     assert attempts.count("b") == (1 if fault == "stage" else 2) and attempts.count("a") == 2
     assert capsys.readouterr().out.count("broken") == 1
 

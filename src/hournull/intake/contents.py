@@ -53,13 +53,13 @@ class Index:
 
 
 def capture(
-    path: Path, known: Index, *, verify: bool = False, patient: bool = True
-) -> tuple[Identity, str]:
-    """Return the identity of a file and the reason to skip it, which is empty for an unread file.
+    path: Path, known: Index, *, patient: bool = True
+) -> tuple[Identity, str, Identity | None]:
+    """Return the identity of a file, the reason to skip it and the known file behind that reason.
 
-    An exact match takes priority over a matching prefix. For a file that has grown, return the
-    identity of the known prefix unless verify is true. Raise OSError or EOFError on read errors,
-    and wait a moment for a refused file if patient is true.
+    For an unread file, the reason is empty and the known file is None. A known file with the same
+    content takes priority over one that this file begins with. Wait a moment for a refused file if
+    patient is true. Raise OSError, EOFError or zlib.error if the file cannot be read.
     """
     digest = Fingerprint()
     reason = ""
@@ -69,7 +69,7 @@ def capture(
             while digest.length < length:
                 block = stream.read(min(HEAD_SIZE, length - digest.length))
                 if not block:
-                    return digest.identity(), reason
+                    return digest.identity(), reason, None
                 digest.update(block)
             if digest.identity() in known.files:
                 reason = (
@@ -82,7 +82,5 @@ def capture(
             digest.update(block)
     file = digest.identity()
     if file in known.files:
-        reason = "This file was already read."
-    elif prefix is not None and not verify:
-        return prefix, reason
-    return file, reason
+        return file, "This file was already read.", file
+    return file, reason, prefix

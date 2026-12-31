@@ -3,6 +3,8 @@
 
 """Commit complete files in path order."""
 
+import zlib
+from collections import deque
 from dataclasses import dataclass, field
 from gzip import BadGzipFile
 from pathlib import Path
@@ -28,7 +30,7 @@ class Commit:
     buffer: Buffer = field(default_factory=Buffer)
     pending: dict[Identity, Report] = field(default_factory=dict)
     waiting: int = 0
-    skipped: list[Report] = field(default_factory=list)
+    skipped: list[tuple[Identity, Report]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.index = Index(self.known)
@@ -40,48 +42,53 @@ def signature(path: Path) -> tuple[int, int]:
     return info.st_size, info.st_mtime_ns
 
 
-def recheck(file: Identity, report: Report, added: set[Identity]) -> str:
-    """Return why a staged file must not be committed, or an empty string.
+def overtaken(file: Identity, path: Path, added: set[Identity]) -> bool:
+    """Return whether a staged file, or the start of it, is among the files in added.
 
-    added holds the files that other imports recorded since this commit began.
+    added holds the files that other imports recorded since this commit began. Return True as well
+    for a file that has changed since it was staged, or that cannot be read any more.
     """
     if file in added:
-        return "This file was already read."
+        return True
     shorter = {other for other in added if other.length < file.length}
-    if shorter:
-        before = signature(report.path)
-        actual, reason = capture(report.path, Index(shorter), verify=True)
-        return reason if actual == file and signature(report.path) == before else CHANGED
-    return ""
+    if not shorter:
+        return False
+    try:
+        actual, reason, _ = capture(path, Index(shorter))
+    except (OSError, EOFError, zlib.error):
+        return True
+    return bool(reason) or actual != file
 
 
-def commit(job: Importer, group: Commit) -> None:
+def commit(job: Importer, group: Commit) -> bool:
     """Stage the remaining events, record their files in the journal and publish them.
 
-    Finish the report of every file. A failure appears in the reports and is not raised.
+    Finish the report of every file and return True. A failure appears in the reports and is not
+    raised. Return False, and commit and report nothing, when another import has read one of the
+    files meanwhile. The files share staged events, so all of them have to be read again.
     """
     root = job.config.store.path
     staged = group.buffer.staged
     error = ""
     recorded: bool | None = False
+    again = False
     try:
         job.flush(group.buffer)
         files = [f for f, r in group.pending.items() if r.total.produced > r.total.rejected]
         if not files:
-            return
+            return True
         with journal_lock(root, job.backend) as records:
             added = identities(records, job.dataset) - group.known
-            for file in files:
-                report = group.pending[file]
-                report.message = recheck(file, report, added)
-                if report.message:
-                    raise ValueError
-            try:
-                publish(root, job.backend, job.dataset, files, staged)
-                recorded = True
-            except PendingPublication as exc:
-                recorded = exc.recorded
-                raise
+            again = any(overtaken(file, group.pending[file].path, added) for file in files)
+            if not again:
+                try:
+                    publish(root, job.backend, job.dataset, files, staged)
+                    recorded = True
+                except PendingPublication as exc:
+                    recorded = exc.recorded
+                    raise
+        if again:
+            discard(root, job.backend, staged)
     except BackendMismatch as exc:
         error = str(exc)
         discard(root, job.backend, staged)
@@ -113,12 +120,14 @@ def commit(job: Importer, group: Commit) -> None:
         if recorded:
             job.sizes.update(group.buffer.sizes)
         elif error:
-            for skipped in group.skipped:
+            for _, skipped in group.skipped:
                 skipped.retry = True
                 skipped.finish(error)
-        for report in group.pending.values():
-            report.retry = bool(error)
-            report.finish(report.message or error, recorded=recorded)
+        if error or not again:
+            for report in group.pending.values():
+                report.retry = bool(error)
+                report.finish(error, recorded=recorded)
+    return bool(error) or not again
 
 
 def start(job: Importer) -> Commit:
@@ -139,16 +148,32 @@ def ingest(job: Importer, paths: list[Path], *, polling: bool = False) -> list[R
     belongs to another store. Any other failure appears in the reports.
     """
     reports = [Report(path) for path in sorted(paths)]
+    waiting = deque(reports)
+    first_read: dict[Path, Identity] = {}
     group = None
     patient = True
-    for index, report in enumerate(reports):
+    while True:
+        if group and (group.waiting >= batch.LIMIT or not waiting):
+            if group.pending and not commit(job, group):
+                # Another import saved one of these files first. Read all of them again.
+                again = [*group.pending.items(), *group.skipped]
+                for file, item in again:
+                    first_read[item.path] = file
+                    item.restart()
+                waiting.extendleft(
+                    sorted((r for _, r in again), key=lambda r: r.path, reverse=True)
+                )
+            group = None
+        if not waiting:
+            return reports
+        report = waiting.popleft()
         if group is None:
             try:
                 group = start(job)
             except BackendMismatch:
                 raise
             except Exception:
-                for remaining in reports[index:]:
+                for remaining in (report, *waiting):
                     remaining.retry = True
                     remaining.finish(
                         "The journal could not be opened or recovered. "
@@ -159,14 +184,21 @@ def ingest(job: Importer, paths: list[Path], *, polling: bool = False) -> list[R
         current = Buffer()
         try:
             before = signature(path)
-            file, report.message = capture(path, group.index, patient=patient)
+            file, message, known = capture(path, group.index, patient=patient)
             if signature(path) != before:
                 report.finish(CHANGED)
                 report.retry = True
                 continue
-            if report.message:
-                if file in group.pending:
-                    group.skipped.append(report)
+            if first_read.get(path, file) != file:
+                # What was read first may be stored nowhere, so this comes before any reason to
+                # skip what the file holds now.
+                report.finish(CHANGED)
+                report.retry = True
+                continue
+            if message:
+                report.message = message
+                if known in group.pending:
+                    group.skipped.append((file, report))
                 continue
             if job.empty_files is not None and file in job.empty_files:
                 report.message = "This file was already read."
@@ -204,9 +236,3 @@ def ingest(job: Importer, paths: list[Path], *, polling: bool = False) -> list[R
             )
         if report.failed:
             discard(job.config.store.path, job.backend, current.staged)
-        if group.waiting >= batch.LIMIT:
-            commit(job, group)
-            group = None
-    if group and group.pending:
-        commit(job, group)
-    return reports
