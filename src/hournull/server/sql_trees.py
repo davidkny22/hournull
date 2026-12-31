@@ -1,7 +1,7 @@
 # Copyright 2026 David Kogan
 # SPDX-License-Identifier: Apache-2.0
 
-"""Compare DuckDB parse trees without binding either statement."""
+"""Ask DuckDB how it reads a query or a text, without running the query."""
 
 import json
 import re
@@ -143,6 +143,18 @@ def _duckdb_tree(query: str) -> dict[str, Any]:
         raise Refusal(TOO_LARGE)
     budget.check()
     return tree
+
+
+def ignores_offset(texts: list[str]) -> bool:
+    """Return whether one of these texts loses an offset or time zone as a TIMESTAMP."""
+    with _parser().cursor() as db:
+        row = db.execute(
+            "SELECT bool_or(plain IS DISTINCT FROM exact) FROM ("
+            "SELECT TRY_CAST(t AS TIMESTAMP) plain, TRY_CAST(t AS TIMESTAMPTZ)::TIMESTAMP exact "
+            "FROM unnest(?::VARCHAR[]) texts(t))",
+            [texts],
+        ).fetchone()
+    return bool(row and row[0])
 
 
 def equivalent(tree: exp.Expr, again: exp.Expr, query: str, generated: str) -> bool:

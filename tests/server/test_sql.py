@@ -363,3 +363,67 @@ def test_format_advice(live, expression, advice):
     assert "rows" in call(
         live, "SELECT event->>'$.answers[0].rdata', time - INTERVAL 1 HOUR FROM events"
     )
+
+
+# DuckDB drops these offsets and zones from a TIMESTAMP, and does not look whether a zone exists.
+ELSEWHERE = [
+    "2026-12-20T15:00:00+05:00",
+    "2026/12/20 05:00:00-05",
+    "2026-12-20 05:00 EST",
+    "2026-12-20 05:00 Nowhere/Town",
+]
+
+
+@pytest.mark.parametrize("text", ELSEWHERE)
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT count(*) FROM events WHERE time < '{}'",
+        "SELECT count(*) FROM events e WHERE ('{}') >= e.time",
+        "SELECT count(*) FROM events WHERE time BETWEEN '2026-12-20' AND '{}'",
+        "SELECT count(*) FROM events WHERE time IN ('2026-12-20', '{}')",
+        "SELECT count(*) FROM events WHERE date_trunc('hour', time) = '{}'",
+        "SELECT count(*) FROM events WHERE time < TIMESTAMP '{}'",
+        "SELECT count(*) FROM events WHERE time < CAST('{}' AS TIMESTAMP)",
+        "SELECT date_diff('hour', time, '{}') FROM events",
+        "WITH a AS (SELECT max(time) AS last FROM events) SELECT * FROM a WHERE last > '{}'",
+        "WITH a(last) AS (SELECT max(time) FROM events) SELECT * FROM a WHERE last > '{}'",
+        "WITH a AS (SELECT '{}' AS b) SELECT * FROM events, a WHERE time < a.b::TIMESTAMP",
+        "SELECT * FROM events WHERE time < coalesce(event->>'$.a', '{}')::TIMESTAMP",
+        "SELECT * FROM events WHERE (event->>'$.a')::TIMESTAMP < '{}'",
+        "SELECT * FROM events WHERE event->>'$.a' IN ('{}', time)",
+        "SELECT contains([time], '{}') FROM events",
+        "SELECT * FROM events WHERE '2026-12-20T10:00:00Z' < '{}'",
+    ],
+)
+def test_ignored_offset(query, text):
+    with pytest.raises(ParameterError, match="in UTC"):
+        check_sql(query.format(text), 10)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT count(*) FROM events WHERE time < '2026-12-20T10:00:00Z'",
+        "SELECT count(*) FROM events WHERE time < '2026-12-20 10:00:00+00:00'",
+        "SELECT count(*) FROM events WHERE time < '2026-12-20 10:00:00 UTC'",
+        "SELECT count(*) FROM events WHERE time < '2026-12-20 10:00'",
+        "SELECT count(*) FROM events WHERE time < '2026-12-20'",
+        # DuckDB reads the offset in these.
+        "SELECT count(*) FROM events WHERE time < TIMESTAMPTZ '2026-12-20 15:00:00+05'",
+        "SELECT count(*) FROM events WHERE time < ('2026-12-20 15:00:00+05')::TIMESTAMPTZ",
+        "SELECT count(*) FROM events WHERE time < '2026-12-20 15:00:00+05'::TIMESTAMPTZ_NS",
+        # The logs hold these as text.
+        "SELECT count(*) FROM events WHERE event->>'$.a' = '2026-12-20T15:00:00+05:00'",
+        "SELECT * FROM events WHERE event->>'$.a' IN ('x', ('2026-12-20T15:00:00+05:00'))",
+        *(
+            f"SELECT {name}(event->>'$.a', '2026-12-20 15:00:00 EST') FROM events"
+            for name in ("contains", "starts_with", "ends_with", "strpos", "regexp_matches")
+        ),
+        "SELECT * FROM events WHERE json_extract_string(event, '$.a') <> '2026-12-20 05:00 EST'",
+        "SELECT * FROM events WHERE host = '2026-12-20 15:00:00 connection refused'",
+    ],
+)
+def test_offset_that_counts(live, query):
+    body = call(live, query)
+    assert "rows" in body and "code" not in body

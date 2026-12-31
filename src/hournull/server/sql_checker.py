@@ -19,6 +19,7 @@ from sqlglot.parsers.duckdb import DuckDBParser
 from hournull.store.contract import ValidatedSQL
 
 from . import budget
+from .sql_times import check_times
 from .sql_trees import TOO_LARGE, equivalent
 from .validation import Refusal
 
@@ -155,6 +156,7 @@ def check_sql(query: str, max_rows: int) -> ValidatedSQL:
             raise Refusal(TOO_LARGE)
         tree = _parse(query)
         _check(tree, {"events", "context"})
+        check_times(tree)
         budget.check()
         dialect = DuckDB()
         dialect.generator_class = _Generator
