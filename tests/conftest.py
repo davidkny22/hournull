@@ -1,11 +1,10 @@
 # Copyright 2026 David Kogan
 # SPDX-License-Identifier: Apache-2.0
 
-"""Prepare TLS, and stand in for a drive that offers a full flush or does not answer."""
+"""Keep TLS working, and stand in for a drive that offers a full flush or does not answer."""
 
 import errno
 import os
-import ssl
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,9 +13,12 @@ import pytest
 
 from hournull import durability
 
-# With Python 3.15 on Windows, the first TLS context of a process needs SYSTEMROOT, and later ones
-# do not. Create it before a test clears the environment.
-ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+if os.name == "nt":
+    # With Python 3.15, OpenSSL needs SYSTEMROOT each time it refreshes its random numbers. That can
+    # happen in a test that clears the environment, so keep the variable in the process. os.environ
+    # does not show it to the test.
+    unset = os.unsetenv
+    os.unsetenv = lambda name: None if name.upper() == "SYSTEMROOT" else unset(name)
 
 
 class FullSaves(list):
