@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from hournull.cli import main
-from hournull.intake import folders, watch
+from hournull.intake import folders, streams, watch
 
 from .test_ingest import CMD, ONE, TWO, rows
 
@@ -342,6 +342,47 @@ def test_watch_many_locked_folders(logs, monkeypatch):
     monkeypatch.setattr(watch, "time", SimpleNamespace(monotonic=lambda: len(polls), sleep=advance))
     assert main([*CMD, "--watch", "logs"]) == 0
     assert waits == [0, 1]
+
+
+@pytest.mark.parametrize("options", [[], ["--watch", "later"], None])
+def test_many_locked_files(logs, options, monkeypatch, capsys):
+    Path("later").mkdir()
+    for name in ("damaged", "one", "three", "two"):
+        (logs / name).write_bytes(ONE)
+    (logs / "zeta").write_bytes(TWO)
+    opened, retry = Path.open, streams.retry_permission
+    polls, waits = [], []
+
+    def closed(path, *args, **kwargs):
+        if path.name == "damaged":
+            raise OSError(errno.EIO, os.strerror(errno.EIO), str(path))
+        if path.parent.name == "logs" and path.name != "zeta":
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(path))
+        return opened(path, *args, **kwargs)
+
+    def counted(operation):
+        try:
+            return retry(operation)
+        except PermissionError:
+            waits.append(len(polls))
+            raise
+
+    def advance(delay):
+        polls.append(capsys.readouterr().out)
+        if len(polls) == 3:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(Path, "open", closed)
+    monkeypatch.setattr(streams, "retry_permission", counted)
+    monkeypatch.setattr(watch, "time", SimpleNamespace(monotonic=lambda: len(polls), sleep=advance))
+    if options is not None:
+        # These files get no second chance, also when hournull then watches another folder.
+        assert main([*CMD, *options, "logs"]) == (0 if options else 1)
+        assert waits == [0, 0, 0]
+        return
+    assert main([*CMD, "--watch", "logs", "--watch-settle", "1"]) == 0
+    assert waits == [1, 2] and "written 1" in polls[1]
+    assert all(ascii(str(Path("logs", name))) in polls[2] for name in ("one", "three", "two"))
 
 
 def test_missing_watch_directory(logs, monkeypatch, capsys):

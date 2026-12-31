@@ -131,14 +131,16 @@ def start(job: Importer) -> Commit:
         return Commit(identities(records, job.dataset))
 
 
-def ingest(job: Importer, paths: list[Path]) -> list[Report]:
+def ingest(job: Importer, paths: list[Path], *, polling: bool = False) -> list[Report]:
     """Import files in path order and return a report for each.
 
-    Raise BackendMismatch when the journal belongs to another store. Any other failure appears in
-    the reports.
+    With polling, hournull waits for the first file that it may not open and tries the others once.
+    The caller then imports such files at its next poll. Raise BackendMismatch when the journal
+    belongs to another store. Any other failure appears in the reports.
     """
     reports = [Report(path) for path in sorted(paths)]
     group = None
+    patient = True
     for index, report in enumerate(reports):
         if group is None:
             try:
@@ -157,7 +159,7 @@ def ingest(job: Importer, paths: list[Path]) -> list[Report]:
         current = Buffer()
         try:
             before = signature(path)
-            file, report.message = capture(path, group.index)
+            file, report.message = capture(path, group.index, patient=patient)
             if signature(path) != before:
                 report.finish(CHANGED)
                 report.retry = True
@@ -184,6 +186,9 @@ def ingest(job: Importer, paths: list[Path]) -> list[Report]:
         except Exception as exc:
             if isinstance(exc, OSError) and not isinstance(exc, BadGzipFile):
                 report.retry = True
+            if polling and isinstance(exc, PermissionError):
+                # A wait for each refused file would hold up the other files of this poll.
+                patient = False
             report.finish(
                 "No reader recognizes the file format. Supply JSON or text, plain or "
                 "compressed with gzip."

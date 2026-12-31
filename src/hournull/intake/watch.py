@@ -50,7 +50,7 @@ def report(job: Importer, paths: list[Path], seen: dict[Path, Observation] | Non
             )
             return True
         return False
-    reports = ingest(job, paths)
+    reports = ingest(job, paths, polling=seen is not None)
     for item in reports:
         if seen is not None:
             seen[item.path].read = not item.retry
