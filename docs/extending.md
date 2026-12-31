@@ -123,6 +123,15 @@ An entry of `map` takes its value from one of three places, and can then change 
 | `tz: Europe/Berlin` | names the time zone of a `time` that carries none. Without one, the event is rejected |
 | `transform` | applies these steps in order: `lower`, `upper`, `strip`, `int`, `float`, `short_host`, `url_host`, `url_port`, `account_name`, `account_domain`, `{split: ','}`, `{index: 0}`, `{map_values: {ok: 1}}`, `{default: unknown}` |
 
+A log like classic syslog leaves out the year, and hournull refuses a time format without one. If all
+your files come from one year, add it with a template:
+
+```yaml
+time: {template: '2026 {when}', parse: {strptime: '%Y %b %d %H:%M:%S'}, tz: Europe/Berlin}
+```
+
+For a log that goes on into the next year, use a [Python converter](#python-converter).
+
 `short_host` keeps a host name up to its first dot. `url_host` and `url_port` take the two parts of
 a value such as `web-1:8080`. `account_name` and `account_domain` take the two parts of a Windows
 account such as `ACME\kim`.

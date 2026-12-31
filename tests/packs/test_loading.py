@@ -5,7 +5,8 @@
 
 import pytest
 
-from hournull.packs import load_pack, load_packs
+from hournull.intake import RawRecord
+from hournull.packs import convert, load_pack, load_packs
 
 
 def test_file_order(tmp_path, monkeypatch):
@@ -72,6 +73,45 @@ routes:
         *(f"route 2, map.message.transform.{i}" for i in range(3)),
     ):
         assert f"bad, {key}:" in errors
+
+
+SSH = """pack: ssh
+version: 1
+ocsf_version: "1.10.0"
+match: {native: {line_matches: 'sshd'}}
+routes:
+  - parse: {regex: '(?P<when>\\w+ +\\d+ [\\d:]+) (?P<text>.*)'}
+    class: base_event
+    map:
+      time: TIME
+      message: {from: text}
+    flagged: [message]
+"""
+
+
+@pytest.mark.parametrize("form", ["%b %d %H:%M:%S", "%H:%M", "%%Y %m %d"])
+def test_time_format_without_a_year(tmp_path, form):
+    path = tmp_path / "ssh.yaml"
+    path.write_text(SSH.replace("TIME", f"{{from: when, parse: {{strptime: '{form}'}}, tz: UTC}}"))
+    with pytest.raises(ValueError, match="year 1900") as caught:
+        load_pack(path)
+    assert "ssh, route 1, map.time.parse:" in str(caught.value)
+
+
+@pytest.mark.parametrize("form", ["%Y-%m-%d", "%d.%m.%y", "%c", "%x", "%G-W%V-%u"])
+def test_time_format_with_a_year(tmp_path, form):
+    path = tmp_path / "ssh.yaml"
+    path.write_text(SSH.replace("TIME", f"{{from: when, parse: {{strptime: '{form}'}}, tz: UTC}}"))
+    assert load_pack(path)
+
+
+def test_year_from_a_template(tmp_path):
+    path = tmp_path / "ssh.yaml"
+    time = "{template: '2026 {when}', parse: {strptime: '%Y %b %d %H:%M:%S'}, tz: Europe/Berlin}"
+    path.write_text(SSH.replace("TIME", time))
+    line = "Dec 20 10:00:00 web-1 sshd[812]: Failed password for root from 203.0.113.9"
+    (event,) = convert(RawRecord(line, None, 1, None, None, None), [load_pack(path)]).events
+    assert event.instant.isoformat() == "2026-12-20T09:00:00+00:00"
 
 
 def test_repeated_yaml_route(tmp_path, monkeypatch, capsys):

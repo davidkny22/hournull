@@ -11,6 +11,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from .model import Data, Entry, Operation
 
 PLACEHOLDER = re.compile(r"\{([^{}]+)\}")
+# The strptime directives that read a year. The others leave it at 1900.
+_YEARS = {"Y", "y", "G", "c", "x"}
 type Report = Callable[[str, str], None]
 
 
@@ -115,6 +117,13 @@ def entry(data: Any, target: str, report: Report) -> Entry | None:
             target + ".parse",
             "The time parser is invalid. "
             "Supply iso8601, epoch, epoch_s, epoch_ms or a strptime mapping.",
+        )
+    elif parser and parser[0] == "strptime" and not _YEARS & set(re.findall("%(.)", parser[1])):
+        report(
+            target + ".parse",
+            "The time format has no year, so every time would fall in the year 1900. Add the year "
+            "with a template, such as template: '2026 {when}' and strptime: '%Y %b %d %H:%M:%S', "
+            "or use a Python converter.",
         )
     zone = None
     if "tz" in data and "tz" in allowed:
