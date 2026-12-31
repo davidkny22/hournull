@@ -31,13 +31,15 @@ A good report has:
 - a few invented log lines that I can reproduce the problem with
 - the cause, if you found it
 
+The [bug form](https://github.com/davidkny22/hournull/issues/new?template=bug.md) asks for all of this. An agent can start from it with `gh issue create --template Bug`.
+
 **Never paste real logs.** They can hold names, addresses and passwords.
 
 An agent can help you write the report. Before you post it, check that every detail is right and that none is missing.
 
 ## Suggest a feature
 
-Describe the problem before the solution: what you were trying to do, where you got stuck, and what you do instead today.
+Describe the problem before the solution: what you were trying to do, where you got stuck, and what you do instead today. The [idea form](https://github.com/davidkny22/hournull/issues/new?template=idea.md) asks for it.
 
 You can often add a log format, a store, a login, a model or an agent without changing hournull at all. The steps are in [Extending hournull](docs/extending.md).
 
