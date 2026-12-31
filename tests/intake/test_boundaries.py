@@ -7,6 +7,7 @@ import json
 from importlib.metadata import EntryPoint
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from hournull import plugins
@@ -131,6 +132,24 @@ def test_reader_of_another_package_keeps_its_files(logs, installed_entries, monk
     (logs / "sensor.json").write_text(row * 2)
     assert main(CMD) == 0
     assert "written 2, rejected 0" in capsys.readouterr().out
+
+
+def test_text_of_a_cut_log_is_untrusted(logs):
+    # The pack trusts the signature of an alert, since only the sensor writes it.
+    alert = (
+        '{"timestamp":"2026-12-20T10:00:05+0000","event_type":"alert","src_ip":"192.0.2.9",'
+        '"dest_ip":"192.0.2.2","alert":{"signature":"%s","category":"a","action":"allowed",'
+        '"signature_id":1}}\n'
+    )
+    (logs / "cut.json").write_text("GET /a}\n" + alert % "planted")
+    (logs / "whole.json").write_text(alert % "real")
+    assert main(CMD) == 0
+    files = [str(path) for path in Path("hournull-data").rglob("*.parquet")]
+    rows = duckdb.sql(
+        "SELECT event->>'$.finding_info.title', flagged FROM read_parquet($1)", params=[files]
+    ).fetchall()
+    trusted = {title: "finding_info.title" not in flags for title, flags in rows}
+    assert trusted == {"planted": False, "real": True}
 
 
 def test_names(logs, capsys):

@@ -23,7 +23,8 @@ class RawRecord:
 
     payload is a JSON object or the text of the record. source_line counts from 1. w3c_fields is the
     last #Fields line above the record. malformed is the reason why the record cannot be read, or
-    None.
+    None. doubtful is True when the file may be another log than it seems. No text of the record is
+    trusted then, whatever the pack says.
     """
 
     payload: dict[str, object] | str
@@ -32,6 +33,7 @@ class RawRecord:
     w3c_fields: str | None
     malformed: str | None
     export: ExportInfo | None
+    doubtful: bool = False
 
 
 class EnvelopeReader(Protocol):

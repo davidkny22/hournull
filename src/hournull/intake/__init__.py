@@ -69,14 +69,20 @@ def open_records(
         if name in ("text-lines", "jsonl") and _JSON_NAME.search(path.name):
             # A rotation can cut off the start of the first line. What is left of a row of an export
             # can look like a JSON line. An attacker can write lines of JSON into a text log, so the
-            # name of the file and every other line that is visible here have to fit.
+            # name of the file and every other line that is visible here have to fit. That is no
+            # proof, so the records count as doubtful.
             rest = head.partition(b"\n")[2]
             by_line = ("splunk-json-export", "jsonl")
             if all(line.lstrip()[:1] in (b"{", b"") for line in rest.splitlines()):
                 name, reader = _choose(rest, by_line, registry, components or {}) or chosen
 
+        doubtful = name != chosen[0]
+
         def records() -> Iterator[RawRecord]:
-            yield from reader.records(stream)
+            for record in reader.records(stream):
+                if doubtful:
+                    record.doubtful = True
+                yield record
             # A reader can stop before the end. Read the rest so that gzip checks its checksum and
             # observe sees every byte.
             while stream.read(HEAD_SIZE):

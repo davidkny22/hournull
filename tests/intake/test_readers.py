@@ -54,6 +54,9 @@ def test_json_lines_without_their_start(tmp_path, name, cut):
     assert reader == "jsonl"
     assert first.malformed and damaged.malformed and damaged.source_line == 4
     assert second.payload == {"b": "x" * 70_000} and last.payload == {"d": 4}
+    assert second.doubtful and last.doubtful
+    whole = named(tmp_path, name, b'{"a":1}\n{"b":2}\n')
+    assert whole[0] == "jsonl" and not any(row.doubtful for row in whole[1])
 
 
 @pytest.mark.parametrize("cut", ['raw": "GET /"}}', '{"_raw": "GET /", "sourcetype": "iis"}}'])
@@ -61,7 +64,7 @@ def test_export_without_its_start(tmp_path, cut):
     row = json.dumps({"preview": False, "result": {"_raw": "GET /", "sourcetype": "iis"}}).encode()
     reader, (first, last) = named(tmp_path, "export.json", cut.encode() + b"\n" + row + b"\n")
     assert reader == "splunk-json-export" and first.malformed
-    assert (last.payload, last.splunk_sourcetype) == ("GET /", "iis")
+    assert (last.payload, last.splunk_sourcetype) == ("GET /", "iis") and last.doubtful
 
 
 @pytest.mark.parametrize(
