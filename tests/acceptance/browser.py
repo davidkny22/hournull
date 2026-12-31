@@ -136,17 +136,33 @@ def browser(root):
     # Retry only startup. Each report and its control are observed exactly once.
     # A busy computer can be slow to show any page, so each browser gets twice the time of the last.
     deadline = monotonic() + 2 * TIMEOUT
+    problems = []
     for attempt in count():
-        assert monotonic() < deadline, "The browser could not display the startup probe."
-        with launch(root / f"profile-{attempt}", FIRST_PAGE * 2**attempt) as page:
+        assert monotonic() < deadline, f"No browser was ready: {', '.join(problems)}."
+        with launch(root / f"profile-{attempt}", FIRST_PAGE * 2**attempt, problems) as page:
             if page is not None:
                 yield page
                 return
+        # A browser that ends at once would otherwise be started many times a second.
+        sleep(min(2**attempt, 4))
+
+
+def address(port_file):
+    """Return the port and the path of the DevTools socket, or None while they are not readable."""
+    try:
+        lines = port_file.read_text().splitlines()
+    except (FileNotFoundError, PermissionError):
+        # Windows refuses the file while the browser writes it.
+        return None
+    return (int(lines[0]), lines[1]) if len(lines) == 2 else None
 
 
 @contextmanager
-def launch(profile, patience):
-    """Start a browser and yield its tab, or None if its start page takes longer than patience."""
+def launch(profile, patience, problems):
+    """Start a browser and yield its tab. If it does not get ready, yield None and add why.
+
+    Its start page has patience seconds to appear.
+    """
     port_file = profile / "DevToolsActivePort"
     args = [
         executable(),
@@ -169,15 +185,26 @@ def launch(profile, patience):
     with subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as proc:  # noqa: S603
         try:
             deadline = monotonic() + TIMEOUT
-            while not port_file.exists() or not port_file.stat().st_size:
-                assert proc.poll() is None and monotonic() < deadline, "The browser did not start."
-                sleep(0.05)
-            number, endpoint = port_file.read_text().splitlines()
-            port = int(number)
+            while (found := address(port_file)) is None:
+                if proc.poll() is not None:
+                    problems.append(f"one ended with exit code {proc.returncode}")
+                elif monotonic() >= deadline:
+                    problems.append(f"one gave no readable address within {TIMEOUT} seconds")
+                else:
+                    sleep(0.05)
+                    continue
+                yield None
+                return
+            port, endpoint = found
             probe = monotonic() + patience
             with httpx2.Client(trust_env=False, timeout=TIMEOUT) as client:
                 while True:
-                    pages = client.get(f"http://127.0.0.1:{port}/json/list").json()
+                    try:
+                        pages = client.get(f"http://127.0.0.1:{port}/json/list").json()
+                    except httpx2.TransportError:
+                        problems.append("one stopped answering before it showed its start page")
+                        yield None
+                        return
                     ready = [p for p in pages if p["type"] == "page" and p["title"] == "Ready"]
                     if ready:
                         target = ready[0]
@@ -189,6 +216,7 @@ def launch(profile, patience):
                         ) as ws:
                             Page(ws).call("Browser.close")
                         proc.wait(timeout=TIMEOUT)
+                        problems.append(f"one showed no start page within {patience} seconds")
                         yield None
                         return
                     sleep(0.05)
