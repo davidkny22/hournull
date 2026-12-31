@@ -46,6 +46,10 @@ starts with **Breaking:**.
   They used to miss them. To correct alerts that you have already imported, you need all the log
   files of that dataset. Delete the dataset with `hournull datasets drop`, then import the log files
   and any context file again.
+- hournull keeps Fortigate logs of blocked malware and attacks that come without an ID number. It
+  used to throw them away.
+- Searches by user and by IP address find VPN logins in Fortigate logs. They used to miss them. To
+  correct logs that you have already imported, do the same as for the Wazuh alerts.
 
 ## [0.1.0] - 2026-12-28
 
