@@ -197,6 +197,171 @@ def test_wazuh_user(packs, key):
     assert user.get("actor", user)["user"] == {"name": name}
 
 
+WINDOWS = {"targetUserName": "kim", "targetDomainName": "LAB", "ipAddress": "203.0.113.9"}
+SUBJECT = {"subjectUserName": "kim", "subjectDomainName": "LAB"}
+
+
+@pytest.mark.parametrize(
+    ("data", "columns", "domain"),
+    [
+        (
+            {
+                "win": {
+                    "eventdata": WINDOWS
+                    | {"subjectUserName": "WEB1$", "subjectDomainName": "OTHER"}
+                }
+            },
+            "su",
+            "LAB",
+        ),
+        (
+            {
+                "win": {
+                    "eventdata": SUBJECT
+                    | {"targetUserName": "-", "targetDomainName": "-", "ipAddress": "-"}
+                }
+            },
+            "u",
+            "LAB",
+        ),
+        (
+            {
+                "win": {
+                    "eventdata": WINDOWS
+                    | {
+                        "targetDomainName": "-",
+                        "subjectUserName": "WEB1$",
+                        "subjectDomainName": "OTHER",
+                    }
+                }
+            },
+            "su",
+            None,
+        ),
+        (
+            {
+                "win": {
+                    "eventdata": {
+                        "user": "LAB\\kim",
+                        "sourceIp": "203.0.113.9",
+                        "destinationIp": "10.0.0.5",
+                    }
+                }
+            },
+            "sdu",
+            "LAB",
+        ),
+        ({"src_ip": "203.0.113.9", "dest_ip": "10.0.0.5"}, "sd", None),
+        (
+            {"aws": {"sourceIPAddress": "203.0.113.9", "userIdentity": {"userName": "kim"}}},
+            "su",
+            None,
+        ),
+    ],
+    ids=[
+        "logon",
+        "logon without a target",
+        "target without a domain",
+        "sysmon",
+        "suricata",
+        "cloudtrail",
+    ],
+)
+def test_wazuh_columns(packs, data, columns, domain):
+    ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
+    found = {"s": ("src_ip", "203.0.113.9"), "d": ("dst_ip", "10.0.0.5"), "u": ("user", "kim")}
+    expected = dict(found[c] for c in columns)
+    assert {k: ev.observables.get(k) for k, _ in found.values()} == dict.fromkeys(
+        ("src_ip", "dst_ip", "user")
+    ) | expected
+    if "u" in columns:
+        user = ev.event["evidences"][0]["user"]
+        assert user == {"name": "kim"} | ({"domain": domain} if domain else {})
+        assert "evidences.0.user" in ev.flagged
+
+
+@pytest.mark.parametrize(
+    ("data", "user", "kept"),
+    [
+        ({"targetUserName": "LAB\\kim"}, {"name": "kim", "domain": "LAB"}, {}),
+        (
+            {"targetUserName": "LAB\\kim", "targetDomainName": "-"},
+            {"name": "kim", "domain": "LAB"},
+            {"targetDomainName": "-"},
+        ),
+        (
+            {"targetUserName": "kim", "subjectUserName": "OTHER\\lee"},
+            {"name": "kim"},
+            {"subjectUserName": "OTHER\\lee"},
+        ),
+        (
+            {"targetUserName": "kim", "user": "OTHER\\lee"},
+            {"name": "kim"},
+            {"user": "OTHER\\lee"},
+        ),
+        ({"subjectUserName": "LAB\\kim"}, {"name": "kim", "domain": "LAB"}, {}),
+        (
+            {"targetUserName": "N/A", "subjectUserName": "kim", "subjectDomainName": "LAB"},
+            {"name": "kim", "domain": "LAB"},
+            {"targetUserName": "N/A"},
+        ),
+        ({"subjectUserName": "N/A"}, None, {"subjectUserName": "N/A"}),
+        ({"subjectUserName": ""}, None, {}),
+        (
+            {"targetUserName": "-", "targetDomainName": "LAB"},
+            None,
+            {"targetUserName": "-", "targetDomainName": "LAB"},
+        ),
+        (
+            {"subjectUserName": "-", "subjectDomainName": "LAB"},
+            None,
+            {"subjectUserName": "-", "subjectDomainName": "LAB"},
+        ),
+    ],
+    ids=[
+        "domain in the name",
+        "no domain field",
+        "target and subject",
+        "target and user",
+        "subject alone",
+        "subject and no target",
+        "no name",
+        "empty name",
+        "target with a domain alone",
+        "subject with a domain alone",
+    ],
+)
+def test_wazuh_accounts(packs, data, user, kept):
+    data = {"win": {"eventdata": data | {"ipAddress": "203.0.113.9"}}}
+    ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
+    left = {f["name"].rpartition(".")[2]: f["value"] for f in ev.event.get("unmapped", {}).values()}
+    assert ev.event["evidences"][0].get("user") == user
+    assert left == kept
+
+
+def test_wazuh_target_of_a_login(packs):
+    data = {"dstuser": "kim", "win": {"eventdata": {"targetUserName": "OTHER\\lee"}}}
+    ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
+    assert ev.event["evidences"][0]["user"] == {"name": "kim"}
+    assert "OTHER\\\\lee" in ev.event["unmapped"]["f1"]["value"]
+
+
+def test_wazuh_keeps_what_it_does_not_use(packs):
+    data = {
+        "srcip": "192.0.2.1",
+        "src_ip": "203.0.113.9",
+        "win": {"eventdata": WINDOWS | SUBJECT | {"subjectDomainName": "OTHER"}},
+    }
+    ev = mapped(packs, dict(timestamp=STAMP, rule=dict(id="1"), agent=dict(name="host"), data=data))
+    assert ev.observables["src_ip"] == "192.0.2.1"
+    assert {field["name"]: field["value"] for field in ev.event["unmapped"].values()} == {
+        "data.src_ip": "203.0.113.9",
+        "data.win.eventdata.ipAddress": "203.0.113.9",
+        "data.win.eventdata.subjectUserName": "kim",
+        "data.win.eventdata.subjectDomainName": "OTHER",
+    }
+
+
 def test_unterminated_quote():
     from hournull.packs.pairs import kv
 

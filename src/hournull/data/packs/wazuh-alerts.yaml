@@ -11,7 +11,7 @@ routes:
     when: {field: data.srcuser, exists: true}
     class: detection_finding
     activity: Create
-    map:
+    map: &fields
       time: {from: timestamp, parse: iso8601}
       metadata.uid: {from: id}
       metadata.loggers.0.name: {from: manager.name}
@@ -27,8 +27,17 @@ routes:
       device.name: {from: agent.name}
       device.hostname: {from: agent.name, transform: [short_host]}
       device.ip: {from: agent.ip}
-      evidences.0.src_endpoint.ip: {from: data.srcip}
-      evidences.0.dst_endpoint.ip: {from: data.dstip}
+      # Alerts from Windows, Suricata and AWS keep the names that their own logs use.
+      evidences.0.src_endpoint.ip:
+        - {from: data.srcip}
+        - {from: data.src_ip}
+        - {from: data.win.eventdata.ipAddress, transform: [{map_values: {"": null, "-": null, "N/A": null}}]}
+        - {from: data.win.eventdata.sourceIp}
+        - {from: data.aws.sourceIPAddress}
+      evidences.0.dst_endpoint.ip:
+        - {from: data.dstip}
+        - {from: data.dest_ip}
+        - {from: data.win.eventdata.destinationIp}
       evidences.0.url.url_string: {from: data.url}
       evidences.0.actor.user.name:
         from: data.srcuser
@@ -36,7 +45,9 @@ routes:
       evidences.0.actor.user.domain:
         from: data.srcuser
         transform: &domain [account_domain]
-      evidences.0.user.name: {from: data.dstuser, transform: *account}
+      evidences.0.user.name:
+        - {from: data.dstuser, transform: *account}
+        - {from: data.aws.userIdentity.userName}
       evidences.0.user.domain: {from: data.dstuser, transform: *domain}
     flagged: [raw_data, evidences.0.url, evidences.0.actor.user, evidences.0.user, metadata.log_source, finding_info.title, finding_info.types]
     observables: &columns
@@ -46,9 +57,46 @@ routes:
       src_ip: evidences.0.src_endpoint.ip
       dst_ip: evidences.0.dst_endpoint.ip
       url: evidences.0.url.url_string
-  - <<: *alert
-    when: {field: data.srcuser, exists: false}
+  # An alert can name several accounts. Each route below reads the name and the domain of one, and the
+  # others stay under unmapped.
+  - &user
+    <<: *alert
+    when: [&alone {field: data.srcuser, exists: false}, {field: data.dstuser, exists: true}]
     observables:
       <<: *columns
       user: evidences.0.user.name
+  - &subject
+    <<: *user
+    when:
+      - *alone
+      - {field: data.win.eventdata.targetUserName, in: ["", "-", N/A]}
+      - &asked {field: data.win.eventdata.subjectUserName, exists: true}
+    map:
+      <<: *fields
+      evidences.0.user.name: {from: data.win.eventdata.subjectUserName, transform: *account}
+      evidences.0.user.domain:
+        - {from: data.win.eventdata.subjectUserName, transform: *domain}
+        # The template gives a domain only when the account has a name, since OCSF refuses a user
+        # without one.
+        - template: '{data.win.eventdata.subjectDomainName}\{data.win.eventdata.subjectUserName}'
+          transform: &beside [account_domain, {map_values: {"-": null, "N/A": null}}]
+  - <<: *user
+    when: [*alone, {field: data.win.eventdata.targetUserName, exists: true}]
+    map:
+      <<: *fields
+      evidences.0.user.name: {from: data.win.eventdata.targetUserName, transform: *account}
+      evidences.0.user.domain:
+        - {from: data.win.eventdata.targetUserName, transform: *domain}
+        - template: '{data.win.eventdata.targetDomainName}\{data.win.eventdata.targetUserName}'
+          transform: *beside
+  - <<: *user
+    when: [*alone, {field: data.win.eventdata.user, exists: true}]
+    map:
+      <<: *fields
+      evidences.0.user.name: {from: data.win.eventdata.user, transform: *account}
+      evidences.0.user.domain: {from: data.win.eventdata.user, transform: *domain}
+  - <<: *subject
+    when: [*alone, *asked]
+  - <<: *user
+    when: *alone
 unmapped: keep
