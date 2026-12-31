@@ -9,6 +9,12 @@ starts with **Breaking:**.
 
 ## [Unreleased]
 
+### Fixed
+
+- If the first line of a JSON-lines file or a Splunk export is cut off, as log rotation can do,
+  `ingest` counts that line as malformed and imports the rest. The file needs a name such as
+  `eve.json` or `eve.json.1`. It used to leave out the whole file. Import such files again.
+
 ## [0.1.1] - 2026-12-31
 
 ### Changed

@@ -119,6 +119,8 @@ class Importer:
             for item in result.events:
                 total.produced += 1
                 counts.produced += 1
+                if raw.doubtful:
+                    item.trusted = ()
                 try:
                     event = check(item, pack, self.ids, self.shapes)
                 except Exception:
