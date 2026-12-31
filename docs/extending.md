@@ -289,7 +289,9 @@ hournull ingest --dataset sensors sensor.log
 **How hournull finds it.** Through the entry point in the group `hournull.readers`. The function it
 names is called with the table `[components.readers.acme-log]` of `hournull.toml`, which is empty
 when you write none. hournull shows the first 64 KiB of each file to every registered reader by
-name, then to its own, and uses the first whose `sniff` returns true.
+name, then to its own, and uses the first whose `sniff` returns true. If that is its own reader for
+text or for JSON lines and the file has a name such as `eve.json`, hournull asks its readers for
+Splunk exports and JSON lines again without the first line, which may be cut off.
 
 **How to test it.** The report counts every record you yield. Count the records in the
 file another way and compare. A record you cannot read must be yielded with its reason in

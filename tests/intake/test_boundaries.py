@@ -112,6 +112,27 @@ def test_factory(logs, installed_entries, monkeypatch, capsys):
     assert "could not be read" not in out and "private failure" not in out + err
 
 
+def test_reader_of_another_package_keeps_its_files(logs, installed_entries, monkeypatch, capsys):
+    point = EntryPoint(name="outside", group="hournull.readers", value="own_reader:Reader")
+    monkeypatch.setattr(plugins, "entry_points", lambda: (*installed_entries, point))
+    monkeypatch.syspath_prepend(str(logs.parent))
+    # It inherits its name from hournull's own reader.
+    Path("own_reader.py").write_text(
+        "from hournull.intake.jsonl import JsonLines\n"
+        "class Reader(JsonLines):\n"
+        "    def sniff(self, head):\n"
+        "        return head.startswith(b'{\"inner\"')\n"
+        "    def records(self, stream):\n"
+        "        for record in super().records(stream):\n"
+        "            record.payload = record.payload['inner']\n"
+        "            yield record\n"
+    )
+    row = '{"inner":{"at":"2020-01-01T00:00:00Z","msg":"first"}}\n'
+    (logs / "sensor.json").write_text(row * 2)
+    assert main(CMD) == 0
+    assert "written 2, rejected 0" in capsys.readouterr().out
+
+
 def test_names(logs, capsys):
     for name in ("hz-canary", "Web", "bad-context"):
         assert main(["datasets", "drop", name, "--yes"]) == 2

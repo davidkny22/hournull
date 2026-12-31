@@ -34,6 +34,61 @@ def test_non_object_line(tmp_path, value):
     assert last.payload == {"b": 2} and last.malformed is None
 
 
+def named(tmp_path, name, content):
+    """Return the name of the reader that takes a file of this name, and its records."""
+    path = tmp_path / name
+    path.write_bytes(gzip.compress(content) if name.endswith(".gz") else content)
+    with open_records(path) as (reader, records):
+        return reader.name, list(records)
+
+
+@pytest.mark.parametrize("cut", [b'"a":1}', b'x"}', b"}", b'\x00\x00{"a":1}', b"half a wo"])
+@pytest.mark.parametrize(
+    "name", ["eve.json", "alerts.json.1.gz", "EVE.JSONL", "a.ndjson", "eve.json-20260131"]
+)
+def test_json_lines_without_their_start(tmp_path, name, cut):
+    # The second record is larger than what a reader sees of a file before it takes it.
+    large = b'{"b":"' + b"x" * 70_000 + b'"}'
+    content = b"\r\n".join([cut + b" ", b"", large, b'{"c":', b'{"d":4}'])
+    reader, (first, second, damaged, last) = named(tmp_path, name, content)
+    assert reader == "jsonl"
+    assert first.malformed and damaged.malformed and damaged.source_line == 4
+    assert second.payload == {"b": "x" * 70_000} and last.payload == {"d": 4}
+
+
+@pytest.mark.parametrize("cut", ['raw": "GET /"}}', '{"_raw": "GET /", "sourcetype": "iis"}}'])
+def test_export_without_its_start(tmp_path, cut):
+    row = json.dumps({"preview": False, "result": {"_raw": "GET /", "sourcetype": "iis"}}).encode()
+    reader, (first, last) = named(tmp_path, "export.json", cut.encode() + b"\n" + row + b"\n")
+    assert reader == "splunk-json-export" and first.malformed
+    assert (last.payload, last.splunk_sourcetype) == ("GET /", "iis")
+
+
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        # An attacker who can break a line writes JSON into a text log, but does not name the file.
+        ("web.log", b'GET /a}\n{"forged":1}\n{"forged":2}\n'),
+        ("json.log", b'GET /a}\n{"forged":1}\n'),
+        ("web.json.log", b'GET /a}\n{"forged":1}\n'),
+        # An ordinary line among the others shows that this is a text log.
+        ("fw.json", b'GET /a}\n{"forged":1}\nGET /b\n'),
+        ("web.jsons", b'GET /a}\n{"forged":1}\n'),
+        ("notes.json", b'first\nsecond\n{"a":1}\n'),
+        ("one.json", b'"a":1}\n'),
+    ],
+)
+def test_text_that_holds_json(tmp_path, name, content):
+    reader, rows = named(tmp_path, name, content)
+    assert reader == "text-lines"
+    assert [row.payload for row in rows] == content.decode().splitlines()
+
+
+def test_array_with_one_object_per_line(tmp_path):
+    reader, rows = named(tmp_path, "array.json", b'[\n{"a":1},\n{"b":2}\n]\n')
+    assert reader == "json-array" and [row.payload for row in rows] == [{"a": 1}, {"b": 2}]
+
+
 def test_blank_json_lines(tmp_path):
     rows = read(tmp_path, b' \t{"a":1}\n\n \t\r\n{"b":2}\n\n', "jsonl")
     assert [(row.source_line, row.payload) for row in rows] == [(1, {"a": 1}), (4, {"b": 2})]
