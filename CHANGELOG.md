@@ -21,6 +21,9 @@ starts with **Breaking:**.
   shortened differently in your list. It used to find nothing.
 - `ingest --watch` no longer falls behind when the folder has many files that hournull may not open.
   It used to wait half a second for each of them, every time it looked.
+- If hournull can't open one of the files in its copy of your logs, only agents whose scope includes
+  that file get errors. One such file used to keep the server from starting for every agent. The
+  server still doesn't start if every scope includes the file, or with `--snapshot` or `--variant`.
 
 ## [0.1.1] - 2026-12-31
 

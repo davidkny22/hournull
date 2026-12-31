@@ -64,10 +64,10 @@ class Reader:
         """Open a locked database for each named scope, and accept only these scopes from then on.
 
         Log a warning for each dataset that a scope names and in which it can read no logs. When the
-        system does not let hournull list a folder of a scope, only the calls of that
-        scope fail, until it does. Raise its error if that holds for every scope. Raise
-        PermissionError if a store file can be written, and ValueError if a spill folder is a link
-        or is shared.
+        system does not let hournull list a folder or open a file of a scope, only the calls of that
+        scope fail, until it does. Raise its error if that holds for every scope, or if the server
+        reads a fixed list of files, as with a snapshot or a poisoned variant. Raise PermissionError
+        if a store file can be written, and ValueError if a spill folder is a link or is shared.
         """
         named = {}
         unread: list[OSError] = []

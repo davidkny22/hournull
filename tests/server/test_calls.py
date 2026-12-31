@@ -7,14 +7,18 @@ import os
 import stat
 import weakref
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from datetime import date
 from pathlib import Path
 from threading import Barrier
 from time import monotonic
 
 import pytest
 
+from hournull import shared_files
 from hournull.server import open_server
 from hournull.store import database, writer
+from hournull.store.compaction import maintain_partitions
 from hournull.store.contract import ValidatedSQL
 
 from .conftest import SEARCH, TWO_SCOPES, publish, sample
@@ -279,3 +283,106 @@ def test_granted_part_must_exist(setup):
     lost.unlink()
     with pytest.raises(FileNotFoundError):
         open_server(path, snapshot=snapshot)
+
+
+@contextmanager
+def closed(path):
+    """Keep every program from opening a file, by a lock on Windows and by its mode elsewhere.
+
+    Give a function that ends this early.
+    """
+    if os.name != "nt":
+        if os.geteuid() == 0:
+            pytest.skip("Root can open every file.")
+        mode = path.stat().st_mode
+        path.chmod(0)
+        try:
+            yield lambda: path.chmod(mode)
+        finally:
+            path.chmod(mode)
+        return
+    import ctypes
+
+    system = ctypes.WinDLL("kernel32", use_last_error=True)
+    system.CreateFileW.restype = ctypes.c_void_p
+    read, share_nothing, open_existing = 0x80000000, 0, 3
+    handle = system.CreateFileW(str(path), read, share_nothing, None, open_existing, 0, None)
+    assert handle != ctypes.c_void_p(-1).value, ctypes.WinError(ctypes.get_last_error())
+    held = [handle]
+
+    def release():
+        if held:
+            system.CloseHandle(ctypes.c_void_p(held.pop()))
+
+    try:
+        yield release
+    finally:
+        release()
+
+
+def test_closed_file_of_one_scope(setup, caplog):
+    path, store = setup
+    path.write_text(TWO_SCOPES)
+    publish(store)
+    private = publish(store, "private")
+    with closed(private):
+        cfg, reader = open_server(path)
+        assert "other" in caplog.text and private.name in caplog.text
+        assert reader.run(SEARCH, cfg.scopes["reader"]).total_matched == 1
+        with pytest.raises(PermissionError):
+            reader.run(SEARCH, cfg.scopes["other"])
+    assert reader.run(SEARCH, cfg.scopes["other"]).total_matched == 1
+
+
+def test_file_that_is_closed_for_a_moment(setup, monkeypatch):
+    path, store = setup
+    path.write_text(TWO_SCOPES)
+    publish(store)
+    private = publish(store, "private")
+    original = Path.open
+
+    with closed(private) as reopen:
+
+        def opening(self, *args, **kwargs):
+            # The program that holds the file lets go once hournull looks for the reason.
+            if self == private:
+                reopen()
+            return original(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "open", opening)
+        cfg, reader = open_server(path)
+        for scope in cfg.scopes.values():
+            assert reader.run(SEARCH, scope).total_matched == 1
+
+
+def test_closed_file_of_every_scope(setup):
+    path, store = setup
+    with closed(publish(store)), pytest.raises(PermissionError):
+        open_server(path)
+
+
+@pytest.mark.parametrize("variant", ["clean", "poison-example"])
+def test_closed_file_of_a_fixed_list(setup, variant):
+    path, store = setup
+    path.write_text(TWO_SCOPES)
+    parts = [publish(store), publish(store, "private")]
+    names = json.dumps([p.relative_to(store.root).as_posix() for p in parts])
+    snapshot = None
+    if variant == "clean":
+        snapshot = path.with_name("snapshot.json")
+        snapshot.write_text(names)
+    else:
+        manifest = store.root / "_overlay" / "manifest.json"
+        manifest.parent.mkdir()
+        manifest.write_text(names)
+    with closed(parts[1]), pytest.raises(PermissionError):
+        open_server(path, variant=variant, snapshot=snapshot)
+
+
+def test_import_does_not_wait_for_closed_files(setup, monkeypatch, capsys):
+    _, store = setup
+    files = [publish(store), publish(store, "private")]
+    monkeypatch.setattr(shared_files, "sleep", lambda _: pytest.fail("It waited for a file."))
+    with closed(files[0]), closed(files[1]):
+        maintain_partitions(store.root, date.today(), 0, set())
+    assert capsys.readouterr().err.count("PermissionError") == 2
