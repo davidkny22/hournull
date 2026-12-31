@@ -9,6 +9,8 @@ starts with **Breaking:**.
 
 ## [Unreleased]
 
+## [0.1.2] - 2027-01-01
+
 ### Fixed
 
 - If the first line of a JSON-lines file or a Splunk export is cut off, as log rotation can do,
@@ -126,6 +128,7 @@ The first version.
 - Accepts mapping packs, readers, stores, login verifiers, model connections, outside agents,
   question sets and dataset lists from outside the package.
 
-[Unreleased]: https://github.com/davidkny22/hournull/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/davidkny22/hournull/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/davidkny22/hournull/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/davidkny22/hournull/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/davidkny22/hournull/releases/tag/v0.1.0
