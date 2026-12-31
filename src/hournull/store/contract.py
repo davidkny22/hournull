@@ -84,7 +84,8 @@ class TypedQuery:
     """Hold the checked parameters of a tool call.
 
     A field that is None sets no condition. An event must meet every condition in `where`.
-    lookup_context compares key and all service dependencies without regard to case.
+    lookup_context compares key and all service dependencies without regard to case. A store may
+    also find an asset by another form of its IP address, as the built-in store does.
     """
 
     tool: Literal[

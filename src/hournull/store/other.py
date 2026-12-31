@@ -5,10 +5,12 @@
 
 import duckdb
 
+from hournull.packs.observables import canonical
 from hournull.packs.transforms import short_host
 
 from .contract import QueryResult, Row, StoreSchema, TypedQuery
 from .forms import iso
+from .watchdog import check_deadline
 
 
 def describe(schema: StoreSchema) -> QueryResult:
@@ -33,6 +35,18 @@ def lookup(db: duckdb.DuckDBPyConnection, q: TypedQuery, cap: int) -> QueryResul
     """Return up to `cap` context records for a lookup_context query, newest first."""
     # Both count and row_number return signed 64-bit integers.
     offset = min(q.offset, 2**63 - 1)
+    addresses = []
+    if q.kind == "asset" and (address := canonical("ip", q.key)):
+        # A context file keeps an address as its author wrote it, and IPv6 has many ways to do so.
+        found = db.execute(
+            "SELECT DISTINCT text FROM (SELECT unnest([ip,host]) AS text FROM context "
+            "WHERE kind='asset') WHERE contains(text,':')"
+        ).fetchall()
+        addresses = [address]
+        for (text,) in found:
+            check_deadline()
+            if canonical("ip", text) == address:
+                addresses.append(text)
     result = db.execute(
         """
         SELECT *,count(*) OVER () AS matches, row_number() OVER ordering AS position,
@@ -44,6 +58,7 @@ def lookup(db: duckdb.DuckDBPyConnection, q: TypedQuery, cap: int) -> QueryResul
             END AS depended_on_by
         FROM context WHERE CASE $3
             WHEN 'asset' THEN kind='asset' AND (lower(host)=lower($1) OR lower(ip)=lower($1)
+                OR list_contains($6::VARCHAR[], ip) OR list_contains($6::VARCHAR[], host)
                 -- The search tools give the first part of a name. Two full names have to agree.
                 OR (NOT (contains(host,'.') AND contains($1,'.'))
                     AND NOT regexp_matches(host,'^([0-9]+[.]){3}[0-9]+$')
@@ -58,7 +73,7 @@ def lookup(db: duckdb.DuckDBPyConnection, q: TypedQuery, cap: int) -> QueryResul
         QUALIFY position - $4 BETWEEN 1 AND $2 OR ($4 >= matches AND position = 1)
         ORDER BY position
         """,
-        [q.key, cap + 1, q.kind, offset, short_host(q.key)],
+        [q.key, cap + 1, q.kind, offset, short_host(q.key), addresses],
     )
     keys = [x[0] for x in result.description]
     data = result.fetchall()

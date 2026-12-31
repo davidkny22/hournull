@@ -17,6 +17,8 @@ starts with **Breaking:**.
 - `hournull serve` warns you if there are no logs to read in a dataset that you gave to a scope, for
   example because its name is misspelled. The server used to start without a message, and the agent
   saw an empty store.
+- An agent finds a computer in your list of assets by its IPv6 address even if the address is
+  shortened differently in your list. It used to find nothing.
 
 ## [0.1.1] - 2026-12-31
 
