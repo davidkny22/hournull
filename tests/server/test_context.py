@@ -53,7 +53,7 @@ def test_context_names_ignore_case(tmp_path):
 
 def test_asset_by_part_of_its_name(tmp_path):
     path = config(tmp_path)
-    hosts = ["FIN-07.corp.example", "web-1.a.example", "web-1.b.example", "db-1", "10.0.0.7"]
+    hosts = ["FIN-07.corp.example", "web-1.a.example", "web-1.b.example", "db-1", "10.0.0.7", "123"]
     DuckDBBackend(tmp_path / "hournull-data").replace_context(
         "logs", [ContextRecord("asset", host=host, owner="Owner") for host in hosts]
     )
@@ -67,7 +67,8 @@ def test_asset_by_part_of_its_name(tmp_path):
                 "web-1.b.example": hosts[2:3],
                 "web-1.c.example": [],
                 "db-1.corp.example": hosts[3:4],
-                "10.0.0.7": hosts[4:],
+                "10.0.0.7": hosts[4:5],
+                "123.corp.example": hosts[5:],
                 "10": [],
                 "fin": [],
             }.items():

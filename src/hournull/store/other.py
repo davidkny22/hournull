@@ -46,7 +46,7 @@ def lookup(db: duckdb.DuckDBPyConnection, q: TypedQuery, cap: int) -> QueryResul
             WHEN 'asset' THEN kind='asset' AND (lower(host)=lower($1) OR lower(ip)=lower($1)
                 -- The search tools give the first part of a name. Two full names have to agree.
                 OR (NOT (contains(host,'.') AND contains($1,'.'))
-                    AND NOT regexp_matches(host,'^[0-9.]+$')
+                    AND NOT regexp_matches(host,'^([0-9]+[.]){3}[0-9]+$')
                     AND lower(split_part(host,'.',1))=lower($5)))
             WHEN 'owner' THEN kind IN ('service','asset')
                 AND (lower(owner)=lower($1) OR lower(team)=lower($1))
