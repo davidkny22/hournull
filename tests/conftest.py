@@ -1,10 +1,11 @@
 # Copyright 2026 David Kogan
 # SPDX-License-Identifier: Apache-2.0
 
-"""Stand in for a drive that offers a full flush, and for one that does not answer."""
+"""Prepare TLS, and stand in for a drive that offers a full flush or does not answer."""
 
 import errno
 import os
+import ssl
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,6 +13,10 @@ from types import SimpleNamespace
 import pytest
 
 from hournull import durability
+
+# With Python 3.15 on Windows, the first TLS context of a process needs SYSTEMROOT, and later ones
+# do not. Create it before a test clears the environment.
+ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 
 
 class FullSaves(list):
