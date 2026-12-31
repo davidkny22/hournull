@@ -36,7 +36,7 @@ hournull ingest --dataset office logs
 
 If the folder holds links to other folders, hournull imports the files in those too. It reads each real folder once, however many links lead to it.
 
-hournull will figure out the format of each file based on the file contents. The name of the file matters in one case: a JSON-lines file or a Splunk export whose first line is cut off. hournull imports the rest if the file has a name such as `eve.json`, `eve.json.1` or `eve.json-20260131.gz` (`.jsonl` and `.ndjson` work too) and the lines that follow all start with `{`. It then labels all text from that file as untrusted, since it can't be sure what the file is. Once it's finished, it will print out the fate of every record, like so:
+hournull will figure out the format of each file based on the file contents. The name of the file matters in one case: a JSON-lines file or a Splunk export whose first line is cut off. hournull imports the rest if the file has a name such as `eve.json`, `eve.json.1` or `eve.json-20260131.gz` (`.jsonl` and `.ndjson` work too) and the other lines in its first 64 KiB all start with `{`. It then labels all text from that file as untrusted, since it can't be sure what the file is. If what's left of the first line starts with `[{` or `[]`, hournull takes the file for a JSON array and can't read it. Once it's finished, it will print out the fate of every record, like so:
 
 ```text
 'logs/eve.json' Records read 150, malformed 0, converted 150, unmatched 0, unrouted 0. Events produced 150, written 150, rejected 0.

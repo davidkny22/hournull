@@ -42,7 +42,9 @@ def named(tmp_path, name, content):
         return reader.name, list(records)
 
 
-@pytest.mark.parametrize("cut", [b'"a":1}', b'x"}', b"}", b'\x00\x00{"a":1}', b"half a wo"])
+@pytest.mark.parametrize(
+    "cut", [b'"a":1}', b'x"}', b"}", b'\x00\x00{"a":1}', b"half a wo", b'{"a":1}}']
+)
 @pytest.mark.parametrize(
     "name", ["eve.json", "alerts.json.1.gz", "EVE.JSONL", "a.ndjson", "eve.json-20260131"]
 )
@@ -55,8 +57,28 @@ def test_json_lines_without_their_start(tmp_path, name, cut):
     assert first.malformed and damaged.malformed and damaged.source_line == 4
     assert second.payload == {"b": "x" * 70_000} and last.payload == {"d": 4}
     assert second.doubtful and last.doubtful
-    whole = named(tmp_path, name, b'{"a":1}\n{"b":2}\n')
-    assert whole[0] == "jsonl" and not any(row.doubtful for row in whole[1])
+
+
+def test_blank_line_before_a_cut_line(tmp_path):
+    reader, (first, last) = named(tmp_path, "eve.json", b'\n"a":1}\n{"b":2}\n')
+    assert reader == "jsonl" and first.malformed and first.source_line == 2
+    assert last.payload == {"b": 2} and last.doubtful
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b'{"a":1}\n{"b":2}\n',
+        # The second line looks like a row of a Splunk export.
+        b'{"a":1}\n{"result":"ok"}\n',
+        b'\n{"a":1}\n{"b":2}\n',
+        b'\xef\xbb\xbf{"a":1}\n{"b":2}\n',
+    ],
+)
+def test_whole_json_lines_are_not_doubtful(tmp_path, content):
+    reader, rows = named(tmp_path, "eve.json", content)
+    assert reader == "jsonl" and len(rows) == 2
+    assert not any(row.malformed or row.doubtful for row in rows)
 
 
 @pytest.mark.parametrize("cut", ['raw": "GET /"}}', '{"_raw": "GET /", "sourcetype": "iis"}}'])

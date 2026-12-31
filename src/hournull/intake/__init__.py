@@ -13,6 +13,7 @@ from hournull.config.schema import Components
 from hournull.plugins import Registry
 
 from .contract import EnvelopeReader, ExportInfo, RawRecord
+from .decoding import decode_json, preview
 from .streams import HEAD_SIZE, open_stream
 
 __all__ = ["EnvelopeReader", "ExportInfo", "RawRecord", "open_records"]
@@ -44,6 +45,14 @@ def _choose(
     return None
 
 
+def _whole_object(line: bytes) -> bool:
+    """Return whether a line is one JSON object. An object without its start never is."""
+    try:
+        return isinstance(decode_json(preview(line)), dict)
+    except (ValueError, RecursionError):
+        return False
+
+
 @contextmanager
 def open_records(
     path: Path,
@@ -66,17 +75,19 @@ def open_records(
                 "Supply JSON or text, plain or compressed with gzip."
             )
         name, reader = chosen
+        doubtful = False
         if name in ("text-lines", "jsonl") and _JSON_NAME.search(path.name):
             # A rotation can cut off the start of the first line. What is left of a row of an export
             # can look like a JSON line. An attacker can write lines of JSON into a text log, so the
             # name of the file and every other line that is visible here have to fit. That is no
             # proof, so the records count as doubtful.
-            rest = head.partition(b"\n")[2]
+            first, _, rest = head.lstrip().partition(b"\n")
             by_line = ("splunk-json-export", "jsonl")
-            if all(line.lstrip()[:1] in (b"{", b"") for line in rest.splitlines()):
-                name, reader = _choose(rest, by_line, registry, components or {}) or chosen
-
-        doubtful = name != chosen[0]
+            fits = all(line.lstrip()[:1] in (b"{", b"") for line in rest.splitlines())
+            if fits and not _whole_object(first):
+                again = _choose(rest, by_line, registry, components or {})
+                doubtful = again is not None
+                name, reader = again or chosen
 
         def records() -> Iterator[RawRecord]:
             for record in reader.records(stream):
