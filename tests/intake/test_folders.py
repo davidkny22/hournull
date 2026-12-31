@@ -48,6 +48,45 @@ def test_listing(logs, blocked, target, capsys):
         assert not rows()
 
 
+def link_folder(path, target):
+    """Make a link to a folder, or a junction on Windows, where links need a right of their own."""
+    if os.name == "nt":
+        import _winapi
+
+        _winapi.CreateJunction(str(target.resolve()), str(path))
+    else:
+        path.symlink_to(target.resolve(), target_is_directory=True)
+
+
+def test_linked_folder(logs, tmp_path, capsys):
+    outside = tmp_path / "outside" / "deeper"
+    outside.mkdir(parents=True)
+    (outside / "log").write_bytes(ONE)
+    inside = logs / "z-inside"
+    inside.mkdir()
+    (inside / "log").write_bytes(TWO)
+    link_folder(logs / "a", outside.parent)
+    link_folder(logs / "again", outside.parent)
+    link_folder(logs / "b", inside)
+    link_folder(outside / "loop", outside.parent)
+    link_folder(inside / "up", logs)
+    assert main([*CMD, "logs"]) == 0
+    listed = [line for line in capsys.readouterr().out.splitlines() if line.startswith("'logs")]
+    names = [str(Path("logs", *parts)) for parts in (("a", "deeper", "log"), ("z-inside", "log"))]
+    assert [line.split("' ")[0] + "'" for line in listed] == [ascii(name) for name in names]
+    assert [r["event"]["message"] for r in rows()] == ["Server..", "Next."]
+
+
+def test_link_to_locked_folder(logs, tmp_path, blocked, capsys):
+    (tmp_path / "outside").mkdir()
+    link_folder(logs / "a", tmp_path / "outside")
+    (logs / "log").write_bytes(ONE)
+    blocked[Path("logs", "a")] = errno.EACCES
+    assert main([*CMD, "logs"]) == 1
+    assert ascii(str(Path("logs", "a"))) in capsys.readouterr().err
+    assert len(rows()) == 1
+
+
 @pytest.fixture
 def locked(logs, monkeypatch):
     """Return a folder of two logs, and a function that lets files be listed but not opened."""

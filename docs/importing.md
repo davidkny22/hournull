@@ -34,6 +34,8 @@ Put your log files in a folder (here it's named `logs`) and choose a name for th
 hournull ingest --dataset office logs
 ```
 
+If the folder holds links to other folders, hournull imports the files in those too. It reads each real folder once, however many links lead to it.
+
 hournull will figure out the format of each file based on the file contents. Once it's finished, it will print out the fate of every record, like so:
 
 ```text

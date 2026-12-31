@@ -14,7 +14,8 @@ from hournull.shared_files import gone, missing
 def scan(directory: Path) -> tuple[list[Path], set[Path]]:
     """Return the files below a directory and the folders that could not be listed.
 
-    A subfolder that disappears during the scan is not an error.
+    Follow links to folders, but read each real folder once, and through a link only when nothing
+    else leads to it. A subfolder that disappears during the scan is not an error.
     """
     unavailable: set[Path] = set()
 
@@ -23,10 +24,29 @@ def scan(directory: Path) -> tuple[list[Path], set[Path]]:
         if path == directory or not gone(error, path):
             unavailable.add(path)
 
-    files = [
-        Path(root, name) for root, _, names in os.walk(directory, onerror=failed) for name in names
-    ]
+    files = []
+    seen: set[str] = set()
+    waiting = [str(directory)]
+    for start in waiting:
+        real = os.path.realpath(start)
+        for root, folders, names in os.walk(start, onerror=failed):
+            place = os.path.normcase(
+                os.path.normpath(os.path.join(real, root[len(start) :].lstrip(os.sep)))
+            )
+            if place in seen:
+                folders.clear()
+                continue
+            seen.add(place)
+            files += [Path(root, name) for name in names]
+            links = {name for name in folders if _is_link(os.path.join(root, name))}
+            # The loop comes to them once every folder that needs no link is read.
+            waiting += [os.path.join(root, name) for name in sorted(links)]
+            folders[:] = [name for name in folders if name not in links]
     return files, unavailable
+
+
+def _is_link(path: str) -> bool:
+    return os.path.islink(path) or os.path.isjunction(path)
 
 
 def details(path: Path) -> os.stat_result | None:

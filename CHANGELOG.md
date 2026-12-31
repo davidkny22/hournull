@@ -20,6 +20,11 @@ starts with **Breaking:**.
 - On Windows, importing tells you about links to a file server that it can't reach, and `ingest`
   exits with 1. It used to skip them without a message.
 - `ingest --watch` no longer slows down when hournull can't open a folder that holds many files.
+- Importing a folder also imports the folders that it links to. It used to skip them without a
+  message, except for junctions on Windows. Your next import can bring in logs that were left out
+  until now.
+- On Windows, importing works when a junction in the log folder leads back to a folder above it. It
+  used to end with an error.
 - `bench` no longer stops before the first question when the server it's testing answers a
   notification with an error. A notification is a message that doesn't need an answer.
 - Incomplete Sysmon events are kept. They used to be thrown away. If you still have all the log
