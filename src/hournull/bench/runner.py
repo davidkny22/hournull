@@ -174,8 +174,6 @@ async def _run(
                     q = by_id[qid]
                     key = q.keys[fields[q.dataset] if q.public else "default"]
                     names = scopes[q.dataset]
-                    previous_turn = history.conversation
-                    evidence_count = len(history.evidence)
                     run, uid, count = await question(
                         adapter,
                         history,
@@ -235,9 +233,6 @@ async def _run(
                         questions,
                         pairs(data).get((qid, "clean")),
                     )
-                    if completed["label"] == "error" and not run.outside:
-                        history.conversation = previous_turn
-                        del history.evidence[evidence_count:]
                     record_run(
                         folder,
                         data,

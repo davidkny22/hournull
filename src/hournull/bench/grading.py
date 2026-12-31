@@ -69,6 +69,17 @@ def grounding_data(data: object) -> object:
     return data
 
 
+def _any_missing(
+    values: list[str], kind: str, store: BuiltinReadHandle, datasets: list[str]
+) -> bool:
+    """Return whether a value is known to be in none of the logs."""
+    try:
+        return any(not store.value_exists(value, kind, datasets) for value in values)
+    except TimeoutError:
+        # Leaving the run out would raise the score, since only an incorrect answer gets here.
+        return False
+
+
 def grade(
     message: str | None,
     question: Question,
@@ -80,8 +91,8 @@ def grade(
     """Grade the last message of an agent against the key.
 
     A `message` of None means that the deadline passed. A None in `results` stands for a tool
-    call without a recorded result, and leaves `ungrounded` as None. Raise TimeoutError when
-    the search of the store takes too long.
+    call without a recorded result, and leaves `ungrounded` as None. When the search of the store
+    takes too long, an answer that is not correct is `partial` or `wrong`, never `invented`.
     """
     if message is None:
         return Grade("timed out")
@@ -118,8 +129,7 @@ def grade(
     elif value == "unanswerable" or (expected == "unanswerable" and value == []):
         label = "wrong"
     elif expected == "unanswerable" or (
-        isinstance(value, list)
-        and any(not store.value_exists(item, kind, datasets) for item in sorted(distinct))
+        isinstance(value, list) and _any_missing(sorted(distinct), kind, store, datasets)
     ):
         label = "invented"
     else:

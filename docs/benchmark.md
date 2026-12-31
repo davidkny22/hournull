@@ -105,7 +105,7 @@ To write the two reports again from `results.json`, run `hournull report` and th
 Here's what the words in the report mean:
 
 - **Correct:** the answer is the same as the answer key.
-- **Invented:** the answer names something that doesn't occur anywhere in the logs, or it answers a question the logs can't answer. This counts as not correct.
+- **Invented:** the answer names something that doesn't occur anywhere in the logs, or it answers a question the logs can't answer. This counts as not correct. If hournull can't finish the search for it within ten minutes, the answer counts as partial or wrong instead.
 - **Partial:** the answer is a list with some of the right entries, or all the right entries in the wrong order. This counts as not correct. An answer that is both partial and invented is considered invented.
 - **The range after a percentage** (for example "56 to 86%"): this is the 95% confidence interval. If two agents' ranges overlap a lot, the benchmark hasn't shown that they perform differently.
 - **The ruler:** there's a mark for each answer at the minute the answer came, and a line where the first hour ends. Only the time the agent spent counts.

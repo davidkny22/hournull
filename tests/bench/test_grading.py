@@ -10,6 +10,7 @@ import pytest
 from hournull.bench.grading import ToolResult, grade
 from hournull.bench.questions import load_questions
 from hournull.store import DuckDBBackend
+from hournull.store.reader import Reader
 
 
 def block(kind, value=None):
@@ -212,6 +213,16 @@ def test_partial_addresses(folder, question, put):
         2 / 3,
         0,
     )
+
+
+def test_slow_search(score, monkeypatch):
+    def slow(*args):
+        raise TimeoutError
+
+    monkeypatch.setattr(Reader, "value_exists", slow)
+    for answer, label in ((["beta"], "correct"), (["beta", "x"], "partial"), (["x"], "wrong")):
+        assert score("host_set", ["beta"], block("host_set", answer)).label == label
+    assert score("host_set", "unanswerable", block("host_set", ["x"])).label == "invented"
 
 
 def test_large_answers(score):
