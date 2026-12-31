@@ -21,7 +21,7 @@ from . import (
     ToolSpec,
     Turn,
 )
-from .connection import address, hostname, report_errors, settings
+from .connection import _escaped, address, hostname, report_errors, settings
 from .status import embedded_error, embedded_failure, failure
 from .usage import decode_reply, measure, plain_usage
 
@@ -91,7 +91,9 @@ class Interactions:
             with genai.Client(**self.options) as client:
                 async with client.aio:
                     # Typed step conversion can lose fields unknown to this SDK.
-                    response = await client._api_client.async_request("POST", "interactions", body)
+                    response = await client._api_client.async_request(
+                        "POST", "interactions", _escaped(body)
+                    )
                     reply: Object = decode_reply(response.body or "")
         except errors.APIError as exc:
             headers = getattr(exc.response, "headers", {})

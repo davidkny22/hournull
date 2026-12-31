@@ -26,7 +26,7 @@ from . import (
     ToolSpec,
     Turn,
 )
-from .connection import _reason, hostname, report_errors, settings
+from .connection import _escaped, _reason, hostname, report_errors, settings
 from .login import aws_login
 from .messages import _aws_region
 from .status import embedded_error, embedded_failure, failure
@@ -137,7 +137,7 @@ class Converse:
 
         token = _transport.set(forward)
         try:
-            reply: Object = await asyncio.to_thread(self.client.converse, **body)
+            reply: Object = await asyncio.to_thread(self.client.converse, **_escaped(body))
             response = responses[-1]
             data = decode_reply(response.content)
             if data.get("error"):
