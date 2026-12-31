@@ -17,7 +17,7 @@ datasets = ["office"]
 classes = ["*"]
 ```
 
-`datasets` lists the logs the agent can search, and `classes` lists the types of event. `"*"` means all of them. If you leave one of the two out, the scope grants no access.
+`datasets` lists the logs the agent can search, and `classes` lists the types of event by their names in OCSF, such as `dns_activity`. `"*"` means all of them. If you leave one of the two out, the scope grants no access.
 
 Names of scopes can use `a-z`, `0-9`, `-` and `_`.
 
@@ -197,7 +197,7 @@ If you write a relative path in `hournull.toml`, it starts from the folder that 
 | `[sources.siem]` | `pack = ""` | Leave this empty to match records automatically or name one mapping pack for the source. |
 | `[sources.siem]` | `username_env = "HOURNULL_OS_USER"`, `password_env = "HOURNULL_OS_PASSWORD"` | These name the variables that hold the OpenSearch login. |
 | `[server]` | `audit_dir = "./hournull-audit"` | The server writes its audit log here. |
-| `[server]` | `spill_dir = "./hournull-spill"` | DuckDB writes temporary query files here. |
+| `[server]` | `spill_dir = "./hournull-spill"` | DuckDB writes temporary query files here. A server that starts removes the files of servers that were killed. |
 | `[auth]` | `mode = "tokens"` | Use hournull tokens, `idp` or a [registered verifier](extending.md#login-verifier). |
 | `[auth.idp]` | `agent_claim = "sub"`, `scope_claim = "scope"` | These name the token claims for the agent and its permissions. |
 | `[auth.idp]` | `algorithms = ["RS256", "PS256", "ES256", "EdDSA"]` | List the signature algorithms to allow. The server rejects unsigned tokens and HMAC. |

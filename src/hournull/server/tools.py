@@ -6,7 +6,7 @@
 import logging
 from concurrent.futures import Future
 from dataclasses import replace
-from threading import Event, Thread
+from threading import Event, Thread, stack_size
 from time import monotonic
 
 from hournull.config.schema import Scope
@@ -20,6 +20,9 @@ from .results import item, prepare, size
 from .validation import ParameterError, Refusal, RefusedResult, check_names, parse
 
 logger = logging.getLogger(__name__)
+# Windows gives a thread 1 MB. A long chain of SQL operators or CTEs overflows it, which ends the
+# whole process.
+stack_size(16 * 1024 * 1024)
 
 
 def _omit_titles(schema: Row) -> None:

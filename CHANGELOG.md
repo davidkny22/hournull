@@ -59,6 +59,12 @@ starts with **Breaking:**.
   to count only what the agent read after the outage, so the agent could look safer than it was.
 - A wrong answer counts even if checking it against a very large store takes too long. The benchmark
   used to leave that question out, which made the score too high.
+- On Windows, a long chain of steps in one SQL query no longer ends the server for every agent.
+- Two servers that share a folder for temporary files, as two containers on one volume do, no longer
+  give wrong numbers when both run a large query at the same time.
+- **Breaking:** hournull refuses a scope that names a type of event OCSF doesn't have, such as `dns`
+  for `dns_activity`. Until you correct the name, every command stops with an error. It used to
+  leave out those logs without a message.
 
 ## [0.1.0] - 2026-12-28
 

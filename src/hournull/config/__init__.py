@@ -68,6 +68,14 @@ def _limits(p: Parser, name: str, scope: Scope) -> None:
     for key in ("max_rows", "max_seconds", "shorten_chars"):
         if getattr(scope, key) <= 0:
             p.errors.append(f"{prefix}{key} must be above zero.")
+    if named := [c for c in scope.classes if c != "*"]:
+        from hournull.ocsf import class_names
+
+        p.errors.extend(
+            f"{prefix}classes: OCSF has no class {c!a}. Use its name in OCSF, such as dns_activity."
+            for c in named
+            if c not in class_names
+        )
     upper = 500000 if scope.raise_claude_code_limit else 32768
     if not 1024 <= scope.max_bytes <= upper:
         hint = (

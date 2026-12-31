@@ -176,6 +176,15 @@ def test_parser_out_of_memory(live, monkeypatch, raised):
     assert call(live, "SELECT 1 AS n")["reason"].startswith("The query is too large")
 
 
+def test_long_chains(live):
+    # On Windows, a thread's usual stack is too small for them.
+    chain = "SELECT event" + "->'$.a'" * 700 + " AS x FROM events LIMIT 1"
+    assert call(live, chain)["rows"] == [{"x": None}]
+    steps = ",".join(f"c{i} AS (SELECT * FROM c{i - 1})" for i in range(1, 500))
+    query = f"WITH c0 AS (SELECT 7 AS x),{steps} SELECT x FROM c499"
+    assert call(live, query)["rows"] == [{"x": 7}]
+
+
 def test_limits(setup):
     path, _ = setup
     path.write_text(path.read_text() + "max_rows=1\nmax_bytes=1024\nshorten=false\n")
