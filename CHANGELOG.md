@@ -14,6 +14,9 @@ starts with **Breaking:**.
 - If the first line of a JSON-lines file or a Splunk export is cut off, as log rotation can do,
   `ingest` counts that line as malformed and imports the rest. The file needs a name such as
   `eve.json` or `eve.json.1`. It used to leave out the whole file. Import such files again.
+- `hournull serve` warns you if there are no logs to read in a dataset that you gave to a scope, for
+  example because its name is misspelled. The server used to start without a message, and the agent
+  saw an empty store.
 
 ## [0.1.1] - 2026-12-31
 

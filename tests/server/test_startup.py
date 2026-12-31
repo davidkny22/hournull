@@ -1,6 +1,7 @@
 # Copyright 2026 David Kogan
 # SPDX-License-Identifier: Apache-2.0
 
+import json
 import os
 import stat
 from importlib.metadata import EntryPoint
@@ -9,9 +10,11 @@ import pytest
 
 from hournull import plugins
 from hournull.cli import main
+from hournull.server import open_server
 from hournull.store import database
+from hournull.store.contract import ContextRecord
 
-from .conftest import publish
+from .conftest import TWO_SCOPES, publish
 
 
 @pytest.mark.parametrize(
@@ -170,3 +173,29 @@ def test_repeated_yaml_rules(setup, monkeypatch, capsys):
         and "The key 'patterns' on line 4 repeats the one on line 2. Combine them into one."
         in message
     )
+
+
+def test_datasets_without_logs(setup, caplog):
+    path, store = setup
+    parts = [publish(store)]
+    snapshot = path.with_name("snapshot.json")
+
+    def warnings(text, cls="*", **options):
+        path.write_text(text.replace('"*"', f'"{cls}"') if cls != "*" else text)
+        caplog.clear()
+        open_server(path, **options)
+        return [record.getMessage() for record in caplog.records]
+
+    assert not warnings('[scopes.reader]\ndatasets=["*"]\nclasses=["*"]\n')
+    misspelled = TWO_SCOPES.replace('"private"', '"logs", "lgos", "olgs"')
+    snapshot.write_text(json.dumps([p.relative_to(store.root).as_posix() for p in parts]))
+    for options in ({}, {"snapshot": snapshot}):
+        line, other = warnings(misspelled, **options)
+        assert "Scope other" in line and "'lgos'" in line and "'olgs'" in other
+        assert "scopes.other.datasets" in line and "scopes.other.classes" in line
+    # Context alone, and logs of other classes, look just as empty to the agent.
+    store.replace_context("lgos", [ContextRecord(kind="service", name="web")])
+    assert len(warnings(misspelled)) == 2
+    one = '[scopes.reader]\ndatasets=["logs"]\nclasses=["*"]\n'
+    assert not warnings(one)
+    assert "'logs'" in warnings(one, cls="http_activity")[0]
