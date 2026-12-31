@@ -1,10 +1,13 @@
 # Copyright 2026 David Kogan
 # SPDX-License-Identifier: Apache-2.0
 
+import errno
 import json
 import os
 import stat
+import threading
 from concurrent.futures import ThreadPoolExecutor, wait
+from contextlib import contextmanager
 from pathlib import Path
 
 import duckdb
@@ -14,7 +17,7 @@ from hournull.config import ConfigError
 from hournull.config.schema import Scope
 from hournull.ocsf import get_class
 from hournull.server import open_server
-from hournull.store import database
+from hournull.store import database, spill
 from hournull.store import reader as reader_module
 from hournull.store.contract import ContextRecord, ValidatedSQL
 from hournull.store.locks import Busy, exclusive
@@ -66,7 +69,7 @@ def test_temporary_files_of_other_servers(setup):
     with exclusive(spill / "hournull-running.lock"):
         first = open_server(path)
         assert {f.name for f in (spill / "reader").iterdir()} == {"hournull-running-1", "notes"}
-        (own,) = set(spill.glob("*.lock")) - {spill / "hournull-running.lock"}
+        (own,) = set(spill.glob("hournull-*.lock")) - {spill / "hournull-running.lock"}
         with pytest.raises(Busy), exclusive(own):
             pass
     cfg, reader = first
@@ -75,6 +78,71 @@ def test_temporary_files_of_other_servers(setup):
         open_server(path)
         assert list(folder.iterdir())
     assert not (spill / "reader" / "hournull-running-1").exists()
+
+
+def test_temporary_files_that_cannot_be_removed(tmp_path, monkeypatch):
+    folder = tmp_path / "reader" / "hournull-killed-1"
+    folder.mkdir(parents=True)
+    lock = tmp_path / "hournull-killed.lock"
+    lock.touch()
+    with monkeypatch.context() as patch:
+        patch.setattr(spill.shutil, "rmtree", lambda *args, **kwargs: None)
+        spill.claim(tmp_path)
+    assert folder.exists() and lock.exists()
+    spill.claim(tmp_path)
+    assert not folder.exists() and not lock.exists()
+
+
+def test_servers_that_start_together(tmp_path, monkeypatch):
+    """Let one server look for free lock files while another has made its own and not locked it."""
+    made, taken, tried = threading.Event(), threading.Event(), threading.Event()
+    real = spill.exclusive
+
+    @contextmanager
+    def slow(path, **options):
+        server = threading.current_thread() if path.stem.startswith("hournull-") else None
+        if server is first:
+            path.touch()
+            made.set()
+            taken.wait(1)
+        try:
+            with real(path, **options):
+                if server is second:
+                    taken.set()
+                    tried.wait(1)
+                yield
+        finally:
+            if server is first:
+                tried.set()
+
+    names = []
+    first = threading.Thread(target=lambda: names.append(spill.claim(tmp_path)))
+    second = threading.Thread(target=lambda: names.append(spill.claim(tmp_path)))
+    monkeypatch.setattr(spill, "exclusive", slow)
+    first.start()
+    assert made.wait(10)
+    second.start()
+    first.join(10)
+    second.join(10)
+    assert len(names) == 2
+    for name, _ in names:
+        with pytest.raises(Busy), real(tmp_path / f"{name}.lock"):
+            pass
+
+
+def test_server_without_a_lock(tmp_path, monkeypatch):
+    real = spill.exclusive
+
+    @contextmanager
+    def refused(path, **options):
+        with real(path, **options):
+            if path.stem.startswith("hournull-"):
+                raise OSError(errno.ENOLCK, "No locks available")
+            yield
+
+    monkeypatch.setattr(spill, "exclusive", refused)
+    spill.claim(tmp_path)
+    assert not list(tmp_path.glob("hournull-*.lock"))
 
 
 def test_lock(setup):
