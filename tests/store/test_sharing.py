@@ -96,6 +96,45 @@ def test_retry_generation(tmp_path, monkeypatch):
     assert attempts == 2
 
 
+def test_slow_replacement(tmp_path, monkeypatch):
+    # On a crowded computer, Windows can refuse the file for much longer than the replacement takes.
+    writer.bump_generation(tmp_path)
+    clock = refused_for = 0.0
+    read = Path.read_bytes
+
+    def pause(delay):
+        nonlocal clock
+        clock += delay
+
+    def refused(self):
+        if clock < refused_for:
+            raise PermissionError("The file is being replaced.")
+        return read(self)
+
+    monkeypatch.setattr(shared_files, "perf_counter", lambda: clock)
+    monkeypatch.setattr(shared_files, "sleep", pause)
+    monkeypatch.setattr(Path, "read_bytes", refused)
+    db = database.Database(tmp_path, None, Scope(), tmp_path / "spill", None)
+
+    def call(seconds):
+        """Return how long a call waits for a file that is refused for these seconds."""
+        nonlocal clock, refused_for
+        clock, refused_for = 0.0, seconds
+        try:
+            with db.call():
+                pass
+        except PermissionError:
+            assert clock < seconds
+        return clock
+
+    # A server that starts says soon that it cannot read the store.
+    assert call(2) < 1
+    # Other scopes can keep that server running, so this one has to wait from now on.
+    assert 9 <= call(9) < 10
+    assert call(60) == 10
+    assert call(0) == 0
+
+
 @pytest.mark.parametrize("name", ["part", "context", "merged"])
 def test_retry_removal(tmp_path, name, monkeypatch):
     path = tmp_path / f"{name}-example.parquet"

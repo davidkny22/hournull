@@ -27,6 +27,8 @@ starts with **Breaking:**.
 - When two imports read the same files at the same time, both succeed, and hournull stores each file
   once. The slower one used to report failed commits, and files that only it had were left out until
   the next import.
+- On a busy Windows computer, a search waits up to 10 seconds for a file that an import is replacing
+  at the same moment. It used to fail after half a second.
 
 ## [0.1.1] - 2026-12-31
 
