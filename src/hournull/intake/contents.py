@@ -52,16 +52,19 @@ class Index:
             insort(self.lengths, item.length)
 
 
-def capture(path: Path, known: Index, *, verify: bool = False) -> tuple[Identity, str]:
+def capture(
+    path: Path, known: Index, *, verify: bool = False, patient: bool = True
+) -> tuple[Identity, str]:
     """Return the identity of a file and the reason to skip it, which is empty for an unread file.
 
     An exact match takes priority over a matching prefix. For a file that has grown, return the
-    identity of the known prefix unless verify is true. Raise OSError or EOFError on read errors.
+    identity of the known prefix unless verify is true. Raise OSError or EOFError on read errors,
+    and wait a moment for a refused file if patient is true.
     """
     digest = Fingerprint()
     reason = ""
     prefix = None
-    with open_stream(path, None) as (_, stream):
+    with open_stream(path, None, patient=patient) as (_, stream):
         for length in known.lengths:
             while digest.length < length:
                 block = stream.read(min(HEAD_SIZE, length - digest.length))

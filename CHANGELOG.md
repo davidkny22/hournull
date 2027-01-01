@@ -19,6 +19,8 @@ starts with **Breaking:**.
   saw an empty store.
 - An agent finds a computer in your list of assets by its IPv6 address even if the address is
   shortened differently in your list. It used to find nothing.
+- `ingest --watch` no longer falls behind when the folder has many files that hournull may not open.
+  It used to wait half a second for each of them, every time it looked.
 
 ## [0.1.1] - 2026-12-31
 

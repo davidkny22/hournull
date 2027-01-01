@@ -41,15 +41,17 @@ class _Replay(RawIOBase):
 
 @contextmanager
 def open_stream(
-    path: Path, observe: Callable[[bytes], None] | None
+    path: Path, observe: Callable[[bytes], None] | None, *, patient: bool = True
 ) -> Iterator[tuple[bytes, BinaryIO]]:
     """Open a file, and decompress it when it is gzip. Give its first bytes and the whole stream.
 
     observe receives each block that is read from the stream. Raise OSError when the file cannot be
-    opened.
+    opened, after a short wait if patient is true.
     """
     with ExitStack() as stack:
-        file = stack.enter_context(retry_permission(lambda: path.open("rb")))
+        file = stack.enter_context(
+            retry_permission(lambda: path.open("rb")) if patient else path.open("rb")
+        )
         source = cast(BinaryIO, file)
         if file.peek(2).startswith(b"\x1f\x8b"):
             source = cast(BinaryIO, stack.enter_context(gzip.GzipFile(fileobj=file, mode="rb")))
