@@ -130,9 +130,17 @@ def parts(
                     "Replace the link with a regular file."
                 )
         if paths:
-            for filename, key, value in db.execute(
-                "SELECT * FROM parquet_kv_metadata(?)", [[str(p) for p in paths]]
-            ).fetchall():
+            query = "SELECT * FROM parquet_kv_metadata(?)", [[str(p) for p in paths]]
+            try:
+                rows = db.execute(*query).fetchall()
+            except duckdb.IOException:
+                # DuckDB raises the same error for every cause. The system names the file and why.
+                for path in paths:
+                    with path.open("rb"):
+                        pass
+                # Another program held the file for a moment only.
+                rows = db.execute(*query).fetchall()
+            for filename, key, value in rows:
                 if key == b"hz":
                     meta[Path(filename)] = json.loads(value)
 
