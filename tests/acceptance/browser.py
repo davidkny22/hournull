@@ -135,7 +135,8 @@ def browser(root):
     # A failed renderer can leave the debugging socket alive for every tab.
     # Retry only startup. Each report and its control are observed exactly once.
     # A busy computer can be slow to show any page, so each browser gets twice the time of the last.
-    deadline = monotonic() + 2 * TIMEOUT
+    # The limit leaves room for several slow ones.
+    deadline = monotonic() + 8 * TIMEOUT
     problems = []
     for attempt in count():
         assert monotonic() < deadline, f"No browser was ready: {', '.join(problems)}."

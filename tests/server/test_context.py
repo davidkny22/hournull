@@ -121,3 +121,41 @@ def test_context_pages(tmp_path):
                 }
 
     run(exercise())
+
+
+def test_asset_by_any_form_of_its_address(tmp_path):
+    path = config(tmp_path)
+    assets = {
+        "six": "2001:DB8:0::1",
+        "mapped": "::ffff:10.0.0.7",
+        "four": "10.0.0.9",
+        "range": "10.0.0.0/24",
+        "zone": "fe80::1%eth0",
+    }
+    DuckDBBackend(tmp_path / "hournull-data").replace_context(
+        "logs",
+        [
+            *(ContextRecord("asset", host=host, ip=ip) for host, ip in assets.items()),
+            ContextRecord("asset", host="none"),
+            ContextRecord("asset", host="2001:DB8:0::5"),
+        ],
+    )
+
+    async def exercise():
+        async with agent(path, "scope") as client:
+            for key, found in {
+                "2001:db8::1": ["six"],
+                "2001:0db8:0000:0000:0000:0000:0000:0001": ["six"],
+                "2001:DB8:0::1": ["six"],
+                "2001:db8::2": [],
+                "2001:db8::5": ["2001:DB8:0::5"],
+                "10.0.0.7": ["mapped"],
+                "::ffff:10.0.0.9": ["four"],
+                "nosuch": [],
+                "10.0.0.0/24": ["range"],
+                "10.0.0.0": [],
+            }.items():
+                asset = await call(client, "lookup_context", kind="asset", key=key)
+                assert [r["host"]["$untrusted"]["value"] for r in asset["rows"]] == found, key
+
+    run(exercise())
