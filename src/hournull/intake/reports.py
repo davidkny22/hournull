@@ -48,6 +48,10 @@ class Report:
     retry: bool = False
     unknown: bool = False
 
+    def restart(self) -> None:
+        """Forget everything but the path, so that the file can be read again."""
+        vars(self).update(vars(Report(self.path)))
+
     def reject(self, counts: Counts, reason: str) -> None:
         """Count a rejected event and keep the first 20 reasons."""
         for group in (self.total, counts):

@@ -106,13 +106,13 @@ def test_parallel(logs):
     (logs / "a").write_bytes(FIRST + SECOND)
     with subprocess.Popen(COMMAND) as one, subprocess.Popen(COMMAND) as two:  # noqa: S603
         codes = sorted([one.wait(timeout=30), two.wait(timeout=30)])
-    assert codes in ([0, 0], [0, 1])
+    assert codes == [0, 0]
     assert messages() == [("first",), ("second",)]
     assert len(Path("hournull-data/_ingested.jsonl").read_bytes().splitlines()) == 1
 
 
 @pytest.mark.parametrize("suffix", [b"", SECOND])
-def test_concurrent_commit_check(logs, monkeypatch, suffix):
+def test_concurrent_commit_check(logs, monkeypatch, capsys, suffix):
     from hournull.store import DuckDBBackend
 
     (logs / "a").write_bytes(FIRST + suffix)
@@ -126,7 +126,8 @@ def test_concurrent_commit_check(logs, monkeypatch, suffix):
         return receipt
 
     monkeypatch.setattr(DuckDBBackend, "stage", concurrent)
-    assert main(COMMAND[3:]) == 1
+    assert main(COMMAND[3:]) == 0
+    assert ("has grown" if suffix else "already read") in capsys.readouterr().out
     assert messages() == [("first",)]
     assert not list(Path("hournull-data").rglob("*.tmp"))
 

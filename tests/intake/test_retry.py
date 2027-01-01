@@ -4,6 +4,7 @@
 """Exercise disappearing parts, input changes and retry decisions."""
 
 import errno
+import gzip
 import os
 import stat
 from datetime import UTC, datetime, timedelta
@@ -20,6 +21,8 @@ from hournull.store import writer
 
 from .test_commits import FIRST, SECOND, messages
 from .test_durability import CMD, LOG, ROOT
+
+LATER = FIRST.replace(b"first", b"later")
 
 
 def test_long_path_is_not_missing(tmp_path, monkeypatch):
@@ -171,9 +174,125 @@ def test_known_file_is_not_reported_as_grown(logs, monkeypatch, capsys, concurre
         monkeypatch.setattr(Path, "open", race)
     else:
         assert main(CMD) == 0
-    assert main([*CMD[:-1], "logs/long"]) == int(concurrent)
+    assert main([*CMD[:-1], "logs/long"]) == 0
     out = capsys.readouterr().out
     assert "already read" in out and "has grown" not in out
+
+
+@pytest.mark.parametrize("limit", [1, 50_000])
+def test_faster_import(logs, monkeypatch, capsys, limit):
+    monkeypatch.setattr(batch, "LIMIT", limit)
+    for name in "abcde":
+        (logs / name).write_bytes(FIRST.replace(b"first", name.encode()))
+    for name in "ac":
+        (logs / f"{name}.copy").write_bytes((logs / name).read_bytes())
+    original = Path.open
+    others = ["b", "a"]
+
+    def race(path, *args, **kwargs):
+        # Another import saves a file each time this one is about to save its own.
+        if others and path.name == "_ingested.lock" and list(ROOT.rglob("*.parquet.tmp")):
+            name = others.pop()
+            with monkeypatch.context() as patch:
+                patch.setattr(Path, "open", original)
+                assert main([*CMD[:-1], f"logs/{name}"]) == 0
+            capsys.readouterr()
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", race)
+    assert main(CMD) == 0
+    out = capsys.readouterr().out
+    assert not others and messages() == [(name,) for name in "abcde"]
+    assert out.count("written 1, rejected 0") == 2 * 3 and out.count("already read") == 4
+    # The first of two equal files is stored, also when they are read again.
+    assert "c.copy' Records read 0" in out
+    assert "commit failed" not in out and not list(ROOT.rglob("*.tmp"))
+
+
+def meanwhile(monkeypatch, capsys, name, change):
+    """Before the next import saves its commit, change some files and import one in another run."""
+    original = Path.open
+
+    def race(path, *args, **kwargs):
+        if path.name == "_ingested.lock" and list(ROOT.rglob("*.parquet.tmp")):
+            monkeypatch.setattr(Path, "open", original)
+            assert main([*CMD[:-1], f"logs/{name}"]) == 0
+            change()
+            capsys.readouterr()
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", race)
+
+
+# The last two hold, or begin with, a file that the other import saves.
+@pytest.mark.parametrize("content", [b"", LATER, SECOND, SECOND + LATER])
+def test_file_that_changes_before_it_is_read_again(logs, monkeypatch, capsys, content):
+    (logs / "a").write_bytes(FIRST)
+    (logs / "b").write_bytes(SECOND)
+    (logs / "copy").write_bytes(FIRST)
+    meanwhile(monkeypatch, capsys, "b", lambda: (logs / "a").write_bytes(content))
+    # Nobody can store what the file held at first, so the import may not pass for a success.
+    assert main(CMD) == 1
+    assert capsys.readouterr().out.count("The file changed") == 1
+    # The copy still holds the first content.
+    assert messages() == [("first",), ("second",)]
+    assert main(CMD) == 0
+    assert messages() == [("first",), *([("later",)] if content == LATER else []), ("second",)]
+
+
+def test_file_that_changes_beside_a_shorter_one(logs, monkeypatch, capsys):
+    # The start of b has to be compared with a, and b no longer holds what was read.
+    (logs / "a").write_bytes(FIRST)
+    (logs / "b").write_bytes(SECOND)
+    change = SECOND.replace(b"second", b"fourth")
+    meanwhile(monkeypatch, capsys, "a", lambda: (logs / "b").write_bytes(change))
+    assert main([*CMD[:-1], "logs/b"]) == 1
+    assert capsys.readouterr().out.count("The file changed") == 1
+    assert messages() == [("first",)]
+
+
+def test_untouched_file_that_begins_with_a_changed_one(logs, monkeypatch, capsys):
+    (logs / "a").write_bytes(FIRST)
+    (logs / "b").write_bytes(FIRST + SECOND)
+    (logs / "c").write_bytes(LATER)
+    meanwhile(monkeypatch, capsys, "c", lambda: (logs / "a").write_bytes(b""))
+    assert main(CMD) == 1
+    assert capsys.readouterr().out.count("The file changed") == 1
+    assert messages() == [("first",), ("later",), ("second",)]
+
+
+def damage(path):
+    """Give a gzip file a block type that does not exist."""
+    content = path.read_bytes()
+    path.write_bytes(content[:10] + b"\x07" + content[11:])
+
+
+@pytest.mark.parametrize("spoil", [Path.unlink, damage])
+def test_unreadable_file_that_begins_with_a_new_one(logs, monkeypatch, capsys, spoil):
+    # If nobody noticed that the other import stored its start, its first event would count twice.
+    (logs / "long.gz").write_bytes(gzip.compress(FIRST + SECOND))
+    (logs / "other").write_bytes(LATER)
+    (logs / "short").write_bytes(FIRST)
+    meanwhile(monkeypatch, capsys, "short", lambda: spoil(logs / "long.gz"))
+    assert main([*CMD[:-1], "logs/long.gz", "logs/other"]) == 1
+    out = capsys.readouterr().out
+    assert "commit failed" not in out and out.count("could not be read") == 1
+    assert messages() == [("first",), ("later",)]
+
+
+@pytest.mark.parametrize("gone", ["long", "short"])
+def test_deleted_file_does_not_fail_the_others(logs, monkeypatch, capsys, gone):
+    (logs / "long").write_bytes(SECOND + FIRST)
+    (logs / "other").write_bytes(LATER)
+    (logs / "short").write_bytes(FIRST.replace(b"first", b"b"))
+    meanwhile(monkeypatch, capsys, "short", lambda: (logs / gone).unlink())
+    assert main(CMD) == 1
+    out = capsys.readouterr().out
+    assert "commit failed" not in out and out.count("could not be read") == 1
+    stored = [("b",), ("later",)]
+    assert messages() == (
+        stored if gone == "long" else [("b",), ("first",), ("later",), ("second",)]
+    )
 
 
 @pytest.mark.parametrize("failure", ["open", "lock", "recovery", "later", "append"])

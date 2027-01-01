@@ -24,6 +24,9 @@ starts with **Breaking:**.
 - If hournull can't open one of the files in its copy of your logs, only agents whose scope includes
   that file get errors. One such file used to keep the server from starting for every agent. The
   server still doesn't start if every scope includes the file, or with `--snapshot` or `--variant`.
+- When two imports read the same files at the same time, both succeed, and hournull stores each file
+  once. The slower one used to report failed commits, and files that only it had were left out until
+  the next import.
 
 ## [0.1.1] - 2026-12-31
 
