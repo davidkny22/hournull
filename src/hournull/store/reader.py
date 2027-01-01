@@ -30,6 +30,25 @@ from .watchdog import call_deadline as call_deadline
 from .watchdog import check_deadline, watchdog
 
 
+def _warn_of_empty_datasets(name: str, scope: Scope, files: list[Part]) -> None:
+    """Log a warning for each dataset that a scope names and in which it can read no logs.
+
+    A scope that names `*` can read every dataset and gets none.
+    """
+    if "*" in scope.datasets:
+        return
+    # Context has no class. It makes a dataset visible, but it is not a log.
+    for dataset in sorted(set(scope.datasets) - {part.dataset for part in files if part.cls}):
+        logging.getLogger(__name__).warning(
+            "Scope %s names the dataset %a, but the store has no logs in it that this scope can "
+            "read. Check scopes.%s.datasets and scopes.%s.classes, or import the logs.",
+            name,
+            dataset,
+            name,
+            name,
+        )
+
+
 class Reader:
     """Read the built-in store through a separate database for each scope."""
 
@@ -44,7 +63,8 @@ class Reader:
     def start(self, scopes: Mapping[str, Scope], spill: Path, config: Path) -> None:
         """Open a locked database for each named scope, and accept only these scopes from then on.
 
-        When the system does not let hournull list a folder of a scope, only the calls of that
+        Log a warning for each dataset that a scope names and in which it can read no logs. When the
+        system does not let hournull list a folder of a scope, only the calls of that
         scope fail, until it does. Raise its error if that holds for every scope. Raise
         PermissionError if a store file can be written, and ValueError if a spill folder is a link
         or is shared.
@@ -65,8 +85,8 @@ class Reader:
             folders.add(folder)
             database = Database(self._root, self._fixed, scope, folder / owner, config)
             try:
-                with database.call():
-                    pass
+                with database.call() as (_, files):
+                    _warn_of_empty_datasets(name, scope, files)
             except OSError as exc:
                 # An error without a number is hournull's own, such as the one on writable files.
                 if self._fixed is not None or exc.errno is None:
