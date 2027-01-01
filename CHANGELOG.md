@@ -29,6 +29,9 @@ starts with **Breaking:**.
   the next import.
 - On a busy Windows computer, a search waits up to 10 seconds for a file that an import is replacing
   at the same moment. It used to fail after half a second.
+- **Breaking:** hournull refuses an SQL query that holds a time with an offset or a time zone, such
+  as `'2026-12-20T15:00:00+05:00'`, and asks the agent to write it in UTC. DuckDB ignores the
+  offset, so the agent used to get a wrong answer without an error.
 
 ## [0.1.1] - 2026-12-31
 
