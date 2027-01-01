@@ -69,6 +69,7 @@ class Database:
         self.config = config
         self._lock = Lock()
         self._current: Instance | None = None
+        self._tried = False
 
     def _build(self, generation: bytes | None) -> Instance:
         db = connect()
@@ -106,7 +107,11 @@ class Database:
         if self.fixed is not None:
             return None
         try:
-            return retry_permission((self.root / "_generation").read_bytes)
+            # Windows refuses this file while an import replaces it. Every call reads it, so wait
+            # as long as a writer does. The first look, at the start of a server, has to say soon
+            # that it cannot read the store.
+            patient, self._tried = self._tried, True
+            return retry_permission((self.root / "_generation").read_bytes, write=patient)
         except FileNotFoundError:
             return None
 
