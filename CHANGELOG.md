@@ -32,6 +32,9 @@ starts with **Breaking:**.
 - **Breaking:** hournull refuses an SQL query that holds a time with an offset or a time zone, such
   as `'2026-12-20T15:00:00+05:00'`, and asks the agent to write it in UTC. DuckDB ignores the
   offset, so the agent used to get a wrong answer without an error.
+- `bench` replaces a broken character in a reply of a Gemini model, or of a Bedrock model other than
+  Claude, before it sends the reply back. It used to send the character unchanged, and the provider
+  could then refuse the rest of the conversation.
 
 ## [0.1.1] - 2026-12-31
 

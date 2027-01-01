@@ -11,6 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import httpx2
 import pytest
 
 from hournull.models import ProviderError, RetryableError, ToolCall, ToolResult, ToolSpec
@@ -340,3 +341,74 @@ def test_invalid_arguments(route):
             assert conv.history[1]["content"][2]["toolUse"]["input"] == []
         else:
             assert conv.history[1]["tool_calls"][0]["function"]["arguments"] == "{"
+
+
+ODD = "Odd \ud83d byte."
+
+
+@pytest.mark.parametrize(
+    "route,reply",
+    [
+        (
+            "google",
+            dict(
+                status="completed",
+                steps=[dict(type="model_output", content=[dict(type="text", text=ODD)])],
+            ),
+        ),
+        (
+            "converse",
+            dict(
+                output=dict(message=dict(role="assistant", content=[dict(text=ODD)])),
+                stopReason="end_turn",
+            ),
+        ),
+        (
+            "deepseek",
+            dict(choices=[dict(message=dict(role="assistant", content=ODD), finish_reason="stop")]),
+        ),
+    ],
+)
+def test_half_a_surrogate_pair(route, reply):
+    config = providers[route]
+    bodies = []
+
+    async def send(client, request, **kwargs):
+        bodies.append(json.loads(request.content))
+        return httpx2.Response(
+            200,
+            request=request,
+            headers={"content-type": "application/json"},
+            content=json.dumps(reply).encode(),
+        )
+
+    env = {
+        "AWS_REGION": "us-east-1",
+        "AWS_EC2_METADATA_DISABLED": "true",
+        "AWS_BEARER_TOKEN_BEDROCK": KEY,
+        "GEMINI_API_KEY": KEY,
+        "DEEPSEEK_API_KEY": KEY,
+    }
+
+    async def exercise():
+        adapter = Registry().build(
+            "models",
+            config["family"],
+            {},
+            provider=config.get("provider", route),
+            model="demo",
+            params={},
+        )
+        conv = adapter.new_conversation("system", [])
+        for question in ("one", "two"):
+            adapter.add_question(conv, question)
+            assert (await adapter.turn(conv)).text == ODD
+        return conv
+
+    with patch.dict(os.environ, env, clear=True), patch.object(httpx2.AsyncClient, "send", send):
+        conv = asyncio.run(exercise())
+    # The history keeps what the model wrote. No service has to read text that is not Unicode.
+    assert ODD in json.dumps(conv.history, ensure_ascii=False)
+    sent = json.dumps(bodies[1], ensure_ascii=False)
+    sent.encode("utf-8")
+    assert r"Odd \\ud83d byte." in sent
